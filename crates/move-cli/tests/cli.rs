@@ -97,7 +97,7 @@ fn setup_refuses_unverified_or_busy_disks_and_duplicate_identities() {
 }
 
 #[test]
-fn setup_never_shrinks_windows_to_satisfy_a_space_request() {
+fn setup_never_shrinks_windows_without_optional_probe_evidence() {
     let mut evidence = setup_evidence();
     evidence["disks"][0]["partitions"][2]["sectors"] = Value::from(65_000_000_u64);
     let result = proposal(&evidence);
@@ -105,6 +105,56 @@ fn setup_never_shrinks_windows_to_satisfy_a_space_request() {
     assert!(result["plan"].is_null());
     let oversized = parse(&cli(&["propose", "--size-gib", "120"]));
     assert_eq!(oversized["blocker"], "requested_capacity_unavailable");
+}
+
+#[test]
+fn shrink_plan_reuses_adjacent_space_and_keeps_the_start_of_windows() {
+    let mut evidence = setup_evidence();
+    let first = 70_912_u64;
+    let gib_sectors = 262_144_u64;
+    let windows_sectors = 160 * gib_sectors;
+    let recovery_start = first + windows_sectors + 8 * gib_sectors;
+    evidence["disks"][0]["partitions"][3]["start_lba"] = recovery_start.into();
+    evidence["disks"][0]["last_usable_lba"] = (recovery_start + gib_sectors - 1).into();
+    evidence["disks"][0]["total_sectors"] = (recovery_start + gib_sectors + 5).into();
+    evidence["ntfs_resize"] = serde_json::json!({
+        "disk_uuid": evidence["disks"][0]["uuid"],
+        "partition_uuid": evidence["windows"][0]["system_uuid"],
+        "filesystem_uuid": "FACA0000FACA0001",
+        "device_bytes": 160_u64 << 30,
+        "minimum_bytes": 80_u64 << 30,
+    });
+    let report = proposal(&evidence);
+    assert!(report["blocker"].is_null());
+    let plan = &report["plan"];
+    assert_eq!(plan["maximum_gib"], 80);
+    assert_eq!(plan["capacity_gib"], 64);
+    assert_eq!(plan["windows_shrink"]["original_sectors"], windows_sectors);
+    assert_eq!(plan["windows_shrink"]["new_sectors"], 104 * gib_sectors);
+    assert_eq!(plan["debian_root_start_lba"], first + 104 * gib_sectors);
+    assert_eq!(
+        plan["preserve"]["partitions"],
+        evidence["disks"][0]["partitions"]
+    );
+
+    evidence["ntfs_resize"]["device_bytes"] = (159_u64 << 30).into();
+    assert_eq!(proposal(&evidence)["blocker"], "resize_evidence_unverified");
+}
+
+#[test]
+fn setup_prefers_existing_space_even_when_ntfs_can_shrink() {
+    let mut evidence = setup_evidence();
+    evidence["ntfs_resize"] = serde_json::json!({
+        "disk_uuid": evidence["disks"][0]["uuid"],
+        "partition_uuid": evidence["windows"][0]["system_uuid"],
+        "filesystem_uuid": "FACA0000FACA0001",
+        "device_bytes": 160_u64 << 30,
+        "minimum_bytes": 80_u64 << 30,
+    });
+    let report = proposal(&evidence);
+    assert!(report["blocker"].is_null());
+    assert_eq!(report["plan"]["capacity_gib"], 64);
+    assert!(report["plan"].get("windows_shrink").is_none());
 }
 
 #[test]

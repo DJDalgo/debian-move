@@ -1,4 +1,4 @@
-//! Plan Debian installation in existing unallocated GPT space.
+//! Plan Debian installation using verified GPT geometry and optional NTFS evidence.
 
 use crate::{Firmware, ScanSource};
 use serde::{Deserialize, Serialize};
@@ -9,6 +9,8 @@ pub const MINIMUM_GIB: u64 = 32;
 pub const RECOMMENDED_GIB: u64 = 64;
 const GIB: u64 = 1024 * 1024 * 1024;
 const MIB: u64 = 1024 * 1024;
+const WINDOWS_REMAINING_GIB: u64 = 32;
+const WINDOWS_HEADROOM_GIB: u64 = 8;
 const EFI_TYPE: &str = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b";
 const BASIC_DATA_TYPE: &str = "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7";
 
@@ -74,6 +76,18 @@ pub struct SetupEvidence {
     pub layout_complete: bool,
     pub disks: Vec<GptDisk>,
     pub windows: Vec<WindowsInstallation>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ntfs_resize: Option<NtfsResizeEvidence>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct NtfsResizeEvidence {
+    pub disk_uuid: String,
+    pub partition_uuid: String,
+    pub filesystem_uuid: String,
+    pub device_bytes: u64,
+    pub minimum_bytes: u64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -87,6 +101,7 @@ pub enum SetupBlocker {
     MultipleWindowsInstallations,
     UnsupportedDisk,
     DiskInUse,
+    ResizeEvidenceUnverified,
     InsufficientUnallocatedSpace,
     RequestedCapacityUnavailable,
 }
@@ -102,6 +117,15 @@ pub struct InstallationPlan {
     pub debian_root_filesystem: &'static str,
     pub capacity_gib: u64,
     pub maximum_gib: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub windows_shrink: Option<WindowsShrink>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WindowsShrink {
+    pub partition_uuid: String,
+    pub original_sectors: u64,
+    pub new_sectors: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -182,13 +206,16 @@ fn plan(
     if disk.partitions.iter().any(|partition| partition.in_use) {
         return Err(DiskInUse);
     }
-    if !disk.partitions.iter().any(|p| {
-        p.uuid == windows.system_uuid
-            && p.type_uuid == BASIC_DATA_TYPE
-            && p.filesystem.as_deref() == Some("ntfs")
-    }) {
-        return Err(WindowsNotVerified);
-    }
+    let system = disk
+        .partitions
+        .iter()
+        .find(|p| {
+            p.uuid == windows.system_uuid
+                && p.type_uuid == BASIC_DATA_TYPE
+                && p.filesystem.as_deref() == Some("ntfs")
+        })
+        .ok_or(WindowsNotVerified)?;
+    let system = system.clone();
     let efi = disk
         .partitions
         .iter()
@@ -217,19 +244,54 @@ fn plan(
     let windows_grub_entry = windows_grub_entry(fs_id).ok_or(WindowsNotVerified)?;
 
     disk.partitions.sort_unstable_by_key(|p| p.start_lba);
-    let (start, sectors) = largest_aligned_gap(&disk).ok_or(LayoutUnverified)?;
-    let maximum = sectors / (GIB / disk.sector_bytes);
+    let (gap_start, gap_sectors) = largest_aligned_gap(&disk).ok_or(LayoutUnverified)?;
+    let sectors_per_gib = GIB / disk.sector_bytes;
+    let gap_maximum = gap_sectors / sectors_per_gib;
+    let shrink = evidence
+        .ntfs_resize
+        .as_ref()
+        .map(|probe| shrink_region(&disk, &system, probe, evidence))
+        .transpose()?
+        .flatten();
+    let maximum = gap_maximum.max(shrink.map_or(0, |(first, end)| (end - first) / sectors_per_gib));
     *maximum_gib = Some(maximum);
     if maximum < MINIMUM_GIB {
         return Err(InsufficientUnallocatedSpace);
     }
-    let capacity = requested_gib.unwrap_or(maximum.min(RECOMMENDED_GIB));
+    let default_maximum = if gap_maximum >= MINIMUM_GIB {
+        gap_maximum
+    } else {
+        maximum
+    };
+    let capacity = requested_gib.unwrap_or(default_maximum.min(RECOMMENDED_GIB));
     if !(MINIMUM_GIB..=maximum).contains(&capacity) {
         return Err(RequestedCapacityUnavailable);
     }
+    let root_sectors = capacity * sectors_per_gib;
+    let (start, windows_shrink) = if capacity <= gap_maximum {
+        (gap_start, None)
+    } else {
+        let (first, end) = shrink.ok_or(RequestedCapacityUnavailable)?;
+        let alignment = MIB / disk.sector_bytes;
+        let start = (end - root_sectors) / alignment * alignment;
+        let new_sectors = start
+            .checked_sub(system.start_lba)
+            .ok_or(LayoutUnverified)?;
+        if start < first || new_sectors >= system.sectors {
+            return Err(LayoutUnverified);
+        }
+        (
+            start,
+            Some(WindowsShrink {
+                partition_uuid: system.uuid,
+                original_sectors: system.sectors,
+                new_sectors,
+            }),
+        )
+    };
     Ok(InstallationPlan {
         debian_root_start_lba: start,
-        debian_root_sectors: capacity * (GIB / disk.sector_bytes),
+        debian_root_sectors: root_sectors,
         debian_root_filesystem: "ext4",
         windows_efi_path: "/EFI/Microsoft/Boot/bootmgfw.efi",
         windows_grub_entry,
@@ -237,7 +299,61 @@ fn plan(
         windows: windows.clone(),
         capacity_gib: capacity,
         maximum_gib: maximum,
+        windows_shrink,
     })
+}
+
+fn shrink_region(
+    disk: &GptDisk,
+    system: &Partition,
+    probe: &NtfsResizeEvidence,
+    evidence: &SetupEvidence,
+) -> Result<Option<(u64, u64)>, SetupBlocker> {
+    use SetupBlocker::ResizeEvidenceUnverified;
+    if probe.disk_uuid != disk.uuid
+        || probe.partition_uuid != system.uuid
+        || system.filesystem_uuid.as_deref() != Some(probe.filesystem_uuid.as_str())
+        || probe.filesystem_uuid.len() != 16
+        || !probe
+            .filesystem_uuid
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit())
+        || evidence
+            .disks
+            .iter()
+            .flat_map(|disk| &disk.partitions)
+            .filter(|partition| {
+                partition
+                    .filesystem_uuid
+                    .as_deref()
+                    .is_some_and(|id| id.eq_ignore_ascii_case(&probe.filesystem_uuid))
+            })
+            .count()
+            != 1
+        || system.sectors.checked_mul(disk.sector_bytes) != Some(probe.device_bytes)
+        || probe.minimum_bytes == 0
+        || probe.minimum_bytes >= probe.device_bytes
+    {
+        return Err(ResizeEvidenceUnverified);
+    }
+    let old_end = system.start_lba + system.sectors;
+    let next = disk
+        .partitions
+        .iter()
+        .find(|part| part.start_lba >= old_end)
+        .map_or(disk.last_usable_lba + 1, |part| part.start_lba);
+    let retained = probe
+        .minimum_bytes
+        .checked_add(WINDOWS_HEADROOM_GIB * GIB)
+        .ok_or(ResizeEvidenceUnverified)?
+        .max(WINDOWS_REMAINING_GIB * GIB);
+    let alignment = MIB / disk.sector_bytes;
+    let earliest = system
+        .start_lba
+        .checked_add(retained.div_ceil(disk.sector_bytes))
+        .and_then(|lba| lba.div_ceil(alignment).checked_mul(alignment))
+        .ok_or(ResizeEvidenceUnverified)?;
+    Ok((earliest < old_end).then_some((earliest, next)))
 }
 
 /// Prepare a GRUB menu entry using only a validated FAT volume identifier.

@@ -22,6 +22,8 @@ Download the amd64 ISO and `SHA256SUMS` from [GitHub Releases](https://github.co
 | Pick personal folders, browse eligible Windows drives, and review read-only or editable access. | Open and edit the same original files from both systems. |
 | Detect supported Windows apps and review Debian versions or alternatives. | Apply a reviewed Debian package plan with the separate app tool. |
 
+In a combined lab run, Windows was resized and checked before Calamares installed Debian. The installed system started with writable access to the selected Windows folders. The lab used separate reviewed stages and an existing gap for Debian. [Combined lab results](docs/progress.md#windows-resize-debian-installation-and-writable-folders-on-one-test-disk)
+
 The boot and sharing tests covered specific virtual hardware. Check [supported platforms](docs/supported-platforms.md) and the [test results](docs/progress.md) for known limits.
 
 ## Develop and test

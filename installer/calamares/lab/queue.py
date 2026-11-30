@@ -140,6 +140,8 @@ def prepare():
     note, digest = reviewed_note()
     proposal = note["proposal"]
     plan = proposal["plan"]
+    if plan.get("windows_shrink") is not None:
+        raise EvidenceError("The Calamares lab supports existing free space only. Use the isolated resize proof for shrink testing.")
     size = plan["capacity_gib"]
     if type(size) is not int or not 32 <= size <= 112:
         raise EvidenceError("The lab proposal has an invalid Debian capacity.")
@@ -163,8 +165,16 @@ def prepare():
         run([PROJECT / "bin/debian-move-ntfs-check", f"/dev/disk/by-partuuid/{system}"])
     except EvidenceError as error:
         raise EvidenceError("Windows must shut down fully with a clean, unencrypted filesystem.") from error
-    run([PROJECT / "bin/debian-move-storage-lab", "--apply-tagged-windows-vm"],
-        payload=json.dumps(proposal).encode(), timeout=180)
+    backend = note.get("storage_backend", "kpmcore")
+    if backend == "sfdisk":
+        from installer.calamares.lab.gpt import allocate_debian
+
+        allocate_debian(plan)
+    elif backend == "kpmcore":
+        run([PROJECT / "bin/debian-move-storage-lab", "--apply-tagged-windows-vm"],
+            payload=json.dumps(proposal).encode(), timeout=180)
+    else:
+        raise EvidenceError("The reviewed installer lab uses an unsupported partitioning backend.")
     run(["/usr/bin/udevadm", "settle"])
     return digest, mount_handoff(proposal, assessment()["evidence"]), sharing
 

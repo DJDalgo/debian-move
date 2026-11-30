@@ -43,7 +43,7 @@ enum Command {
         #[arg(long, requires = "json")]
         include_identifiers: bool,
     },
-    /// Propose an installation using existing unallocated space
+    /// Propose an installation from GPT geometry and optional NTFS probe evidence
     Propose {
         /// Read setup evidence from a JSON file, or - for standard input
         #[arg(long, value_name = "FILE")]

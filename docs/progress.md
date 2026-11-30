@@ -1,5 +1,17 @@
 # Development progress
 
+## Windows resize, Debian installation and writable folders on one test disk
+
+- Move Core now accepts optional NTFS resize evidence and plans exact sector lengths. It uses an existing gap first. The new tests cover using adjacent space, retaining the Windows start, refusing a mismatched NTFS size, and preferring existing space. The bootable preview still uses its existing read-only workflow.
+- A read-only probe on the disposable Windows 11 disk reported a 53,687,091,200-byte partition and a theoretical minimum of 18,707,955,712 bytes. The test refused execution without backup acknowledgement, matched the reviewed plan against fresh evidence, and passed an exact simulation. The lab then shortened the Windows partition to 37,580,963,840 bytes using `ntfsresize` and `sfdisk`. SHA-256 confirmed that the EFI, Microsoft Reserved and recovery partitions were unchanged immediately after the resize.
+- Native Windows booted from the resized disk and reopened the original Documents and Downloads files. Two Windows starts left the consistency check pending in this fixture, so the native NTFS safeguard continued to refuse write access. Windows Setup recovery ran `chkdsk C: /f` on the identified virtual volume and reported no filesystem problems. The Debian safety check then passed. [Debian ntfsresize manual](https://manpages.debian.org/trixie/ntfs-3g/ntfsresize.8.en.html) · [Microsoft chkdsk documentation](https://learn.microsoft.com/windows-server/administration/windows-commands/chkdsk)
+- Calamares completed all 17 jobs on that same disk. It installed Debian 13 to a 48 GiB ext4 partition in a separate existing gap using the same partition-table backend as the resize. GPT verification found no errors. Calamares verified the saved Windows startup files and both firmware entries.
+- Debian booted from its installed partition with the builder and live ISO removed. On first login, the ordinary Debian account found both approved Windows folders under **Windows Files**. `findmnt` reported a read/write mount. Both original test files opened, and the account created and read a new file in Windows Downloads without configuring a mount.
+- After the installed Debian system shut down, the same disk reached the Windows sign-in screen through native Windows Boot Manager.
+- All 16 Rust tests and 11 setup tests passed on Windows. Rust formatting, Clippy and the Qt keyboard walkthrough passed. The lab NTFS check compiled on Debian 13 with `-Wall -Wextra -Werror`.
+
+The combined run still required separate reviewed stages and a native Windows consistency check. It did not allocate Debian in the space freed by Windows shrink, and the published ISO still stops at Review. The installer needs a safe handoff across the Windows check before this can run as one guided setup.
+
 ## Writable Windows folders and Advanced options
 
 - The installer records Move Mode or Dual-Boot Mode along with read-only or read/write access. The folder picker browses eligible NTFS drives by Windows letter and carries full Windows paths into Review. The current preview still performs only planning and read-only assessment. [Guided setup](setup-preview.md)

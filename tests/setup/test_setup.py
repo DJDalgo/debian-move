@@ -9,9 +9,20 @@ from installer.assessment.windows import EvidenceError, profile_location
 from installer.assessment.runtime import validate_configuration
 from installer.calamares.handoff import mount_handoff
 from installer.calamares.lab.queue import WINDOWS_LOADER, firmware_has, folder_requests, selected_folders, sharing_record
+from installer.calamares.lab.resize import parse_resize_info
 
 
 class SetupTest(unittest.TestCase):
+    def test_ntfs_probe_requires_unique_byte_counts_and_matching_partition_size(self):
+        output = (b"ntfsresize v2022.10.3 (libntfs-3g)\nCurrent device size: 53687091200 bytes (53688 MB)\n"
+                  b"You might resize at 18707955712 bytes or 18708 MB (freeing 34980 MB).\n")
+        self.assertEqual(parse_resize_info(output, 53687091200), 18707955712)
+        for text, expected in ((output, 53687091201), (output * 2, 53687091200),
+                               (output.replace(b"18707955712", b"0"), 53687091200),
+                               (output.replace(b"bytes", b"sectors"), 53687091200)):
+            with self.subTest(text=text, expected=expected), self.assertRaises(EvidenceError):
+                parse_resize_info(text, expected)
+
     def setUp(self):
         source = Path(__file__).resolve().parents[1] / "fixtures" / "setup-gpt.json"
         self.assessment = json.loads(source.read_text(encoding="utf-8"))
