@@ -2,9 +2,8 @@
 
 ## Get the image
 
-1. Sign in to GitHub with an account that has access to the private repository.
-2. Open [Releases](https://github.com/DJDalgo/debian-move/releases) and select the **Setup Preview** prerelease.
-3. Under **Assets**, download `debian-13-move-folder-sharing-amd64.iso` and `SHA256SUMS` into the same directory. `packages.txt` lists the packages in the image. GitHub also provides source archives for the release tag.
+1. Open [Releases](https://github.com/DJDalgo/debian-move/releases) and select the **Setup Preview** prerelease.
+2. Under **Assets**, download `debian-13-move-folder-sharing-amd64.iso` and `SHA256SUMS` into the same directory. `packages.txt` lists the packages in the image. GitHub also provides source archives for the release tag.
 
 Use an x86-64 PC with UEFI or an x86-64 virtual machine configured for UEFI. The initial Windows target for setup planning is one unencrypted Windows 10 or 11 installation on an internal GPT drive. The preview can still open the live desktop when planning is unavailable. Keep a backup of important files before trying any OS boot or setup workflow.
 
