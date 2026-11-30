@@ -1,16 +1,32 @@
 # Debian Move
 
-**Switch your operating system, not your files.**
+Debian Move is an unofficial project that helps Windows users plan a move to Debian 13 or prepare to use both operating systems. The goal is to keep personal files in place and open them from either system.
 
-Debian Move is an unofficial open-source project for installing Debian alongside Windows and accessing the original Windows personal folders from both systems. The guided setup preview includes advanced folder selection and a choice of read-only or editable access.
+> **Development preview.** The downloadable live image stops at **Review**. It checks your computer and makes a plan. Installation, automatic Windows resizing, app installation from the wizard, and activation of folder sharing are outside this preview.
 
-- Move Core models firmware, block devices, partition geometry and diagnostic findings.
-- The discovery CLI and Qt welcome screen run on synthetic data by default. In the live session, the welcome screen requests Linux kernel and udev metadata.
-- The Debian 13 live-build configuration starts the welcome screen on GNOME and offers an exit to the live desktop.
-- The setup preview checks for Windows and guides you through selecting Debian space, shared folders and apps in Move Mode or Dual-Boot Mode. [Guided setup](docs/setup-preview.md)
-- The separate Windows app tool can inventory an offline registry hive, suggest Debian packages and apply a reviewed package plan. [App setup guide](docs/windows-apps.md)
+## Download and get started
 
-Calamares installed Debian beside Windows 11 in a disposable UEFI VM. In the writable sharing test, Debian and Windows both edited the same original file, and the installed service reopened the shared folders after a cold boot. The live preview stops at setup review. [Test results](docs/progress.md)
+Download the amd64 ISO and `SHA256SUMS` from [GitHub Releases](https://github.com/DJDalgo/debian-move/releases). The repository is private, so sign in with an account that has access. Use an x86-64 PC with UEFI or try the image in a virtual machine.
+
+1. [Verify the ISO and write it to a USB drive](docs/wiki/Download-and-boot.md). Writing the image erases the selected USB drive.
+2. Boot the USB, select **Live system**, then choose **Get started → Plan Debian setup**.
+3. [Walk through space, folders, apps, and Review](docs/wiki/Setup-walkthrough.md). Choose **Try Debian** to explore the live desktop.
+
+[Wiki home](docs/wiki/Home.md) · [Troubleshooting and returning to Windows](docs/wiki/Troubleshooting.md)
+
+## What works
+
+| In the live preview | Tested separately in disposable virtual machines |
+| --- | --- |
+| Detect Windows and propose Debian space from an existing unused area. | Install Debian alongside Windows 11 while retaining its partitions and confirm that both systems start. |
+| Pick personal folders, browse eligible Windows drives, and review read-only or editable access. | Open and edit the same original files from both systems. |
+| Detect supported Windows apps and review Debian versions or alternatives. | Apply a reviewed Debian package plan with the separate app tool. |
+
+The boot and sharing tests covered specific virtual hardware. Check [supported platforms](docs/supported-platforms.md) and the [test results](docs/progress.md) for known limits.
+
+## Develop and test
+
+Move Core handles storage discovery and planning. Qt provides the setup screens, and the Debian 13 live image uses GNOME. These commands use synthetic fixtures by default.
 
 ```sh
 cargo test --locked --workspace
