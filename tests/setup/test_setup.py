@@ -8,11 +8,32 @@ from installer.assessment.live import verified_drives
 from installer.assessment.windows import EvidenceError, profile_location
 from installer.assessment.runtime import validate_configuration
 from installer.calamares.handoff import mount_handoff
-from installer.calamares.lab.queue import WINDOWS_LOADER, firmware_has, folder_requests, selected_folders, sharing_record
+from installer.calamares.lab.launch import reviewed_payload
+from installer.calamares.lab.queue import (
+    windows_optional_data,
+    WINDOWS_LOADER, firmware_has, folder_requests, selected_folders, sharing_record, windows_menu_entry,
+)
 from installer.calamares.lab.resize import parse_resize_info
 
 
 class SetupTest(unittest.TestCase):
+    def test_native_boot_menu_replaces_only_the_verified_loader(self):
+        entry = "if search --fs-uuid --set=root TEST; then\n    chainloader /EFI/Microsoft/Boot/bootmgfw.efi\nfi\n"
+        self.assertEqual(windows_menu_entry(entry),
+                         entry.replace("/EFI/Microsoft/Boot/bootmgfw.efi", "/EFI/debian/debian-move-windows.efi"))
+        with self.assertRaises(EvidenceError):
+            windows_menu_entry(entry * 2)
+
+    def test_installer_handoff_requires_explicit_backup_and_live_existing_space(self):
+        proposal = {"schema_version": 1, "source": "live", "blocker": None, "plan": {"capacity_gib": 48}}
+        note = {"backup_acknowledged": True, "proposal": proposal, "share": None}
+        self.assertEqual(reviewed_payload(json.dumps(note).encode()), note)
+        for invalid in (dict(note, backup_acknowledged=False), dict(note, extra=True),
+                        dict(note, proposal=dict(proposal, source="fixture")),
+                        dict(note, proposal=dict(proposal, plan={"windows_shrink": {"new_sectors": 1}}))):
+            with self.subTest(invalid=invalid), self.assertRaises(EvidenceError):
+                reviewed_payload(json.dumps(invalid).encode())
+
     def test_ntfs_probe_requires_unique_byte_counts_and_matching_partition_size(self):
         output = (b"ntfsresize v2022.10.3 (libntfs-3g)\nCurrent device size: 53687091200 bytes (53688 MB)\n"
                   b"You might resize at 18707955712 bytes or 18708 MB (freeing 34980 MB).\n")
@@ -100,11 +121,21 @@ class SetupTest(unittest.TestCase):
             with self.subTest(selection=selection), self.assertRaises(EvidenceError):
                 selected_folders({"share": selection}, report)
 
+    def test_windows_firmware_requires_the_native_boot_options(self):
+        prefix = bytes.fromhex("07000000010000000400") + "Windows\0".encode("utf-16-le")
+        path = bytes.fromhex("7fff0400")
+        self.assertFalse(windows_optional_data(prefix + path))
+        self.assertTrue(windows_optional_data(prefix + path + b"WINDOWS\0"))
+        self.assertFalse(windows_optional_data(prefix + b"WINDOWS\0"))
+
     def test_firmware_entries_must_point_to_the_reviewed_esp(self):
         esp = self.plan["plan"]["windows"]["efi_uuid"]
         entry = f"Boot0004* Windows Boot Manager HD(1,GPT,{esp.upper()},0x800,0x82000)/File({WINDOWS_LOADER})"
-        self.assertTrue(firmware_has(entry, esp, WINDOWS_LOADER))
-        self.assertFalse(firmware_has(entry, self.root["uuid"], WINDOWS_LOADER))
+        active = f"BootOrder: 0001,0004\n{entry}"
+        self.assertTrue(firmware_has(active, esp, WINDOWS_LOADER))
+        self.assertFalse(firmware_has(active, self.root["uuid"], WINDOWS_LOADER))
+        self.assertFalse(firmware_has(active.replace("0004*", "0004 "), esp, WINDOWS_LOADER))
+        self.assertFalse(firmware_has(f"BootOrder: 0001\n{entry}", esp, WINDOWS_LOADER))
 
     def test_advanced_paths_exclude_windows_and_other_accounts(self):
         profile = ["Users", "Maya"]

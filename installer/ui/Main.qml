@@ -28,6 +28,10 @@ ApplicationWindow {
     title: qsTr("Debian Move")
     color: canvasColor
     visible: true
+    onClosing: function(event) {
+        if (setupPage.installing)
+            event.accepted = false;
+    }
 
     function formatBytes(bytes) {
         if (bytes >= 1099511627776)
@@ -369,6 +373,7 @@ ApplicationWindow {
                 spacing: 10
                 SecondaryButton {
                     visible: window.showDiscovery
+                    enabled: !setupPage.installing
                     text: qsTr("Back")
                     onClicked: {
                         if (window.showSetup && setupPage.step > 0)
@@ -384,6 +389,7 @@ ApplicationWindow {
                 SecondaryButton {
                     objectName: "tryDebianButton"
                     text: qsTr("Try Debian")
+                    enabled: !setupPage.installing
                     onClicked: Qt.quit()
                 }
                 SecondaryButton {
@@ -401,7 +407,7 @@ ApplicationWindow {
                     objectName: "primaryButton"
                     text: window.showSetup ? setupPage.actionText
                                           : window.showDiscovery ? qsTr("Scan again") : qsTr("Get started")
-                    enabled: window.showSetup ? !setupPage.busy
+                    enabled: window.showSetup ? !setupPage.busy && !setupPage.installing && setupPage.installEnabled
                                              : !window.showDiscovery || window.discovery.state !== "scanning"
                     foreground: "#ffffff"
                     surface: window.buttonColor
@@ -409,7 +415,7 @@ ApplicationWindow {
                     focusColor: window.dark ? "#fbb1c8" : "#241024"
                     onClicked: {
                         if (window.showSetup) {
-                            if (setupPage.ready && setupPage.step === 3)
+                            if (setupPage.ready && setupPage.step === 3 && !window.setup.installationLab)
                                 window.showSetup = false;
                             else
                                 setupPage.advance();

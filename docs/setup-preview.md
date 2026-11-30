@@ -30,4 +30,18 @@ Both modes use the original files on the Windows volume. Move Mode is for using 
 
 Advanced browsing supports personal folders on positively identified NTFS partitions on internal GPT drives. It excludes whole drives, protected Windows directories, other users’ profiles and unsupported links. A share can contain existing Windows junctions, but following them from Debian is disabled. Windows access controls stay in effect when using Windows. Debian uses the selected Linux account and does not translate Windows ACLs.
 
-The isolated Calamares lab installed Debian alongside Windows 11 from the supplied ISO. The folder service and Windows write-back were checked separately on disposable images. The preview provides the review screens. Starting the installation from the preview, automatic partition resizing and applying the graphical app choices remain development work.
+The downloadable preview finishes at Review. Automatic partition resizing and applying the graphical app choices remain development work.
+
+## Installer test image
+
+The separate installer test image works with the tagged Windows copy in the QEMU lab. **Review recommended setup** selects the verified account’s Documents and Downloads, with editing enabled in Debian. The review shows the exact folders and disk space. Confirm the backup and create a Debian account. Calamares then creates the Debian partition in existing free space, installs Debian, sets up startup, and connects the approved folders. After installation, eject the test image and start the virtual disk. **Windows Files** is available in the Debian account’s home folder.
+
+To build the image in a disposable Debian 13 amd64 builder, install `calamares-settings-debian`, `gcc`, `binutils`, `gnu-efi`, `pkgconf`, `ntfs-3g-dev`, `squashfs-tools`, and `xorriso`. Use a verified Debian Move preview and the Debian 13 APT sources.
+
+```sh
+bash iso/scripts/build-install-lab.sh verified-preview.iso debian-move-install-lab-amd64.iso
+```
+
+The build adds a small installation layer and keeps the base preview filesystem as the Debian installation source. The test image carries the GRUB packages it needs during setup. The test disk must be a writable 112 GiB disposable copy tagged `MOVELABGENUINE` on the guest’s first SATA port. The installer checks the reviewed partition layout, Windows identity, and NTFS state before it writes. The Windows startup menu asks UEFI to start the existing Windows Boot Manager once. It preserves the normal startup order. [Debian Live boot options](https://manpages.debian.org/trixie/live-boot-doc/live-boot.7.en.html) · [UEFI boot manager](https://uefi.org/specs/UEFI/2.10/03_Boot_Manager.html)
+
+Use the firmware variables saved with the Windows test disk and select the USB from the guest firmware’s boot menu. QEMU’s forced USB boot order can remove the saved Windows entry. The installer checks for the Windows-created firmware entry and its boot options before creating a partition. Setup checks that Debian is first in the firmware order after installing GRUB. The selection screen gives you 15 seconds to choose an operating system and starts Debian by default. A Windows upgrade that rewrites the firmware order can still change the preferred entry. [Microsoft BCDBoot documentation](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/bcdboot-command-line-options-techref-di?view=windows-11)

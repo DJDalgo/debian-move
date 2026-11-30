@@ -1,0 +1,32 @@
+title-text: "Choose your system"
+title-color: "#ffffff"
+desktop-color: "#18293d"
+message-color: "#ffffff"
+
++ boot_menu {
+  left = 25%
+  top = 30%
+  width = 50%
+  height = 42%
+  item_color = "#d9e3ee"
+  selected_item_color = "#ffcf80"
+  item_height = 34
+  item_spacing = 9
+}
+
++ label {
+  left = 25%
+  top = 76%
+  width = 50%
+  text = "Use the arrow keys and press Enter"
+  color = "#d9e3ee"
+}
+
++ label {
+  id = "__timeout__"
+  left = 25%
+  top = 83%
+  width = 50%
+  text = "Starting Debian in %d seconds"
+  color = "#d9e3ee"
+}

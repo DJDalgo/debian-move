@@ -18,11 +18,20 @@ ColumnLayout {
         ? chosenFolders.map(folder => ({drive: systemDrive, path: [...profile, folder]})) : []).concat(customFolders)
     readonly property var plan: setup.proposal.plan || null
     readonly property bool busy: setup.state === "scanning"
+    readonly property bool installing: setup.installationState === "scanning"
+    readonly property bool installEnabled: !setup.installationLab || step !== 3 || !ready
+        || (backup.checked && !plan.windows_shrink)
     readonly property bool ready: setup.state === "complete" && plan !== null
+    readonly property var recommendedFolders: setup.profiles.length === 1 && systemDrive
+        ? setup.profiles[0].folders.filter(folder => folder === "Documents" || folder === "Downloads") : []
     readonly property string actionText: !ready ? qsTr("Check again")
         : step === 0 ? qsTr("Choose folders") : step === 1 ? qsTr("Choose apps")
-        : step === 2 ? qsTr("Review plan") : qsTr("Done")
+        : step === 2 ? qsTr("Review plan") : setup.installationLab ? qsTr("Install Debian") : qsTr("Done")
     spacing: 15
+    onStepChanged: {
+        if (step !== 3)
+            backup.checked = false;
+    }
 
     function begin() {
         step = 0;
@@ -32,6 +41,7 @@ ColumnLayout {
         advanced = false;
         dualBoot.checked = true;
         canEdit.checked = false;
+        backup.checked = false;
         title.forceActiveFocus(Qt.TabFocusReason);
         setup.prepare();
     }
@@ -45,11 +55,28 @@ ColumnLayout {
                 setup.propose(space.value);
         } else if (step < 3) {
             step++;
-            if (step === 3) {
-                setup.reviewSharing({mode: moveMode, access: canEdit.checked ? "read_write" : "read_only",
-                                     profile: profile, folders: sharedFolders});
-            }
+            if (step === 3)
+                reviewSharing();
+        } else if (setup.installationLab) {
+            setup.install(backup.checked);
         }
+        title.forceActiveFocus(Qt.TabFocusReason);
+    }
+
+    function reviewSharing() {
+        setup.reviewSharing({mode: moveMode, access: canEdit.checked ? "read_write" : "read_only",
+                             profile: profile, folders: sharedFolders});
+    }
+
+    function chooseRecommended() {
+        chosenFolders = recommendedFolders.slice();
+        customFolders = [];
+        chosenApps = [];
+        canEdit.checked = true;
+        step = 3;
+        reviewSharing();
+        if (space.value !== plan.capacity_gib)
+            setup.propose(space.value);
         title.forceActiveFocus(Qt.TabFocusReason);
     }
 
@@ -193,6 +220,16 @@ ColumnLayout {
             Copy { Layout.fillWidth: false; text: qsTr("GiB") }
         }
         Copy { text: qsTr("The plan keeps Windows, its startup files, and its existing partitions.") }
+        Button {
+            objectName: "setupUseRecommended"
+            visible: page.setup.installationLab && page.recommendedFolders.length > 0
+            text: qsTr("Review recommended setup")
+            onClicked: page.chooseRecommended()
+        }
+        Copy {
+            visible: page.setup.installationLab && page.recommendedFolders.length > 0
+            text: qsTr("Use these settings and let Debian edit your Windows %1 folders.").arg(page.recommendedFolders.join(qsTr(" and ")))
+        }
     }
 
     ColumnLayout {
@@ -345,8 +382,24 @@ ColumnLayout {
         }
         Copy {
             objectName: "setupPreviewStatus"
+            visible: !page.setup.installationLab
             text: qsTr("Your plan is ready to review. Installing Debian and connecting the folders require an installation-enabled build.")
             color: page.theme.accent
+        }
+        CheckBox {
+            id: backup
+            objectName: "setupBackupAcknowledged"
+            visible: page.setup.installationLab && !page.plan?.windows_shrink
+            enabled: !page.installing
+            text: qsTr("I reviewed this plan and have a backup of my important files.")
+        }
+        Copy {
+            visible: page.setup.installationLab
+            text: page.installing ? qsTr("Use the installer window to create your Debian account and finish setup.")
+                : page.setup.installationState === "error" ? qsTr("The installer couldn’t open. Check the lab environment and try again.")
+                : page.setup.installationState === "complete" ? qsTr("The installer window closed. Its final screen reports whether installation completed.")
+                : page.plan?.windows_shrink ? qsTr("Automatic installation with a Windows resize is unavailable in this build.")
+                : qsTr("App choices are recorded for review. Install opens the Debian account setup.")
         }
     }
 }

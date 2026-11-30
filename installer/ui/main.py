@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Launch the read-only Debian Move Qt interface."""
+"""Launch the Debian Move preview or the explicitly enabled installer lab."""
 
 import argparse
 import json
@@ -50,7 +50,8 @@ class JsonTask(QObject):
         self._state = "scanning"
         self._report = {}
         self.changed.emit()
-        self._timer.start()
+        if self._timer.interval() > 0:
+            self._timer.start()
         self._process.start()
 
     def _send_input(self):
@@ -136,13 +137,18 @@ class Setup(QObject):
     changed = Signal()
     foldersChanged = Signal()
     sharingChanged = Signal()
+    installationChanged = Signal()
+    INSTALLER = Path("/usr/lib/debian-move/debian-move-install-lab")
 
-    def __init__(self, discovery):
+    def __init__(self, discovery, installation_lab=False):
         super().__init__(discovery)
         self._discovery = discovery
         self._assessment = JsonTask(self._valid_assessment, timeout=90000, parent=self)
         self._planning = JsonTask(self._valid_plan, parent=self)
         self._browser = JsonTask(self._valid_folders, timeout=90000, parent=self)
+        self._installer = JsonTask(lambda result: result.get("session_closed") is True, timeout=0, parent=self)
+        self._installation_lab = installation_lab and not discovery.fixture and self.INSTALLER.is_file()
+        self._installer.changed.connect(self.installationChanged.emit)
         self._assessment.changed.connect(self._assessed)
         self._planning.changed.connect(self.changed.emit)
         self._browser.changed.connect(self._browsed)
@@ -207,6 +213,23 @@ class Setup(QObject):
     @Property("QVariantMap", notify=sharingChanged)
     def sharingPlan(self):
         return self._sharing_plan
+
+    @Property(bool, constant=True)
+    def installationLab(self):
+        return self._installation_lab
+
+    @Property(str, notify=installationChanged)
+    def installationState(self):
+        return self._installer.state
+
+    @Slot(bool)
+    def install(self, backup_acknowledged):
+        if (not self._installation_lab or not backup_acknowledged or self.state != "complete"
+                or not self.proposal.get("plan") or self.proposal["plan"].get("windows_shrink")):
+            return
+        share = self._sharing_plan if self._sharing_plan.get("folders") else None
+        approval = {"proposal": self.proposal, "share": share, "backup_acknowledged": True}
+        self._installer.start("/usr/bin/pkexec", [str(self.INSTALLER)], json.dumps(approval).encode())
 
     @Slot("QVariantMap")
     def reviewSharing(self, selection):
@@ -299,10 +322,10 @@ class Setup(QObject):
         self._browser.stop()
 
 
-def load_window(app, discovery, fullscreen=False):
+def load_window(app, discovery, fullscreen=False, installation_lab=False):
     app.setFont(QFont("Segoe UI" if sys.platform == "win32" else "Cantarell"))
     engine = QQmlApplicationEngine()
-    setup = Setup(discovery)
+    setup = Setup(discovery, installation_lab)
     engine.setInitialProperties({"discovery": discovery, "setup": setup})
     engine.load(QUrl.fromLocalFile(str(Path(__file__).resolve().with_name("Main.qml"))))
     windows = engine.rootObjects()
@@ -325,11 +348,12 @@ def main():
         default_cli = Path(__file__).resolve().parents[2] / "target" / "debug" / name
     parser.add_argument("--cli", type=Path, default=default_cli)
     parser.add_argument("--fullscreen", action="store_true")
+    parser.add_argument("--installation-lab", action="store_true", help="Enable the tagged-VM installer handoff")
     args = parser.parse_args()
     app = QGuiApplication([sys.argv[0]])
     app.setApplicationName("Debian Move")
     discovery = Discovery(args.cli.resolve(), live=args.live, fixture=args.fixture)
-    engine = load_window(app, discovery, args.fullscreen)
+    engine = load_window(app, discovery, args.fullscreen, args.installation_lab)
     return app.exec() if engine.rootObjects() else 1
 
 
