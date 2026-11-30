@@ -1,0 +1,7 @@
+[org/gnome/desktop/media-handling]
+automount=false
+automount-open=false
+
+[org/gnome/shell]
+welcome-dialog-last-shown-version='48.0'
+enabled-extensions=['no-overview@fthx']

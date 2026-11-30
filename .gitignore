@@ -1,0 +1,6 @@
+/.work/
+/dist/
+/target/
+/move-apps.json
+__pycache__/
+*.pyc

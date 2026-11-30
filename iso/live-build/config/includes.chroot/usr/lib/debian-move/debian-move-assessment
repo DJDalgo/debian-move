@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+case "$#:${1-}" in
+    0:|1:--browse) ;;
+    *) exit 2 ;;
+esac
+cd /usr/lib/debian-move
+exec /usr/bin/unshare --mount --propagation private -- /usr/bin/python3 -E -s -m installer.assessment.live "$@"

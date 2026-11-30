@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "firmware": "legacy_or_unavailable",
+  "lsblk": {
+    "blockdevices": [
+      {
+        "kname": "sda", "type": "disk", "size": 34359738368,
+        "pttype": "dos", "ro": false, "rm": false, "tran": "sata",
+        "children": [
+          {
+            "kname": "sda1", "type": "part", "size": 8589934592, "start": 2048,
+            "fstype": "BitLocker", "ro": false, "rm": false, "mountpoints": [null]
+          },
+          {
+            "kname": "sda2", "type": "part", "size": 8589934592,
+            "start": 16779264, "parttype": "0x42", "ro": false, "rm": false
+          },
+          {
+            "kname": "sda3", "type": "part", "size": 8589934592,
+            "start": 33556480, "fstype": "isw_raid_member", "ro": false, "rm": false
+          }
+        ]
+      }
+    ]
+  }
+}

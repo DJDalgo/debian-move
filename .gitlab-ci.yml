@@ -1,0 +1,37 @@
+image: debian:13
+
+stages:
+  - verify
+
+variables:
+  DEBIAN_FRONTEND: noninteractive
+  CARGO_HOME: "$CI_PROJECT_DIR/.work/ci-cargo"
+
+verify:
+  stage: verify
+  cache:
+    key:
+      files:
+        - Cargo.lock
+    paths:
+      - .work/ci-cargo/registry/
+  before_script:
+    - apt-get update
+    - >-
+      apt-get install -y --no-install-recommends
+      build-essential ca-certificates cargo rustc rustfmt rust-clippy
+      shellcheck desktop-file-utils fonts-cantarell
+      python3 python3-pyside6.qtquick python3-pyside6.qttest
+      qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript
+      qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts
+      qml6-module-qtquick-templates qml6-module-qtquick-window qt6-qpa-plugins
+  script:
+    - cargo fmt --all -- --check
+    - cargo clippy --locked --workspace --all-targets -- -D warnings
+    - cargo test --locked --workspace
+    - cargo build --locked -p move-cli
+    - python3 tests/ui/smoke.py --cli target/debug/debian-move
+    - python3 -m unittest discover -s tests/apps
+    - python3 -m unittest discover -s tests/setup
+    - shellcheck iso/scripts/build.sh tests/vm/boot-uefi.sh iso/live-build/config/hooks/normal/0900-debian-move.hook.chroot
+    - desktop-file-validate iso/live-build/config/includes.chroot/etc/xdg/autostart/debian-move.desktop iso/live-build/config/includes.chroot/usr/share/applications/debian-move.desktop

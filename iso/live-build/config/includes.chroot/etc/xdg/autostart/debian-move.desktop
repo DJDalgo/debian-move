@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Debian Move
+Exec=/usr/bin/debian-move-welcome --live --fullscreen
+TryExec=/usr/bin/debian-move-welcome
+Terminal=false
+OnlyShowIn=GNOME;

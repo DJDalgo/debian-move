@@ -1,0 +1,136 @@
+import copy
+import json
+import unittest
+from pathlib import Path
+
+from installer.assessment.folders import allowed_folder
+from installer.assessment.live import verified_drives
+from installer.assessment.windows import EvidenceError, profile_location
+from installer.assessment.runtime import validate_configuration
+from installer.calamares.handoff import mount_handoff
+from installer.calamares.lab.queue import WINDOWS_LOADER, firmware_has, folder_requests, selected_folders, sharing_record
+
+
+class SetupTest(unittest.TestCase):
+    def setUp(self):
+        source = Path(__file__).resolve().parents[1] / "fixtures" / "setup-gpt.json"
+        self.assessment = json.loads(source.read_text(encoding="utf-8"))
+        self.assessment["source"] = "live"
+        self.disk = self.assessment["disks"][0]
+        self.plan = {
+            "schema_version": 1, "source": "live", "blocker": None,
+            "plan": {
+                "preserve": copy.deepcopy(self.disk), "windows": self.assessment["windows"][0],
+                "debian_root_start_lba": 42013952, "debian_root_sectors": 12582912,
+                "debian_root_filesystem": "ext4",
+            },
+        }
+        self.root = {
+            "uuid": "b0000000-0000-4000-8000-000000000006",
+            "type_uuid": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+            "start_lba": 42013952, "sectors": 12582912, "filesystem": "ext4",
+            "filesystem_uuid": "b0000000-0000-4000-8000-000000000007", "in_use": False,
+        }
+        self.disk["partitions"].append(self.root)
+
+    def test_handoff_mounts_only_new_debian_root_and_existing_esp(self):
+        values = mount_handoff(self.plan, self.assessment)
+        self.assertEqual(values["firmwareType"], "efi")
+        self.assertEqual(values["efiSystemPartition"], "/boot/efi")
+        self.assertEqual([p["mountPoint"] for p in values["partitions"]], ["/", "/boot/efi"])
+        self.assertEqual([p["fs"] for p in values["partitions"]], ["ext4", "fat32"])
+        self.assertEqual(values["partitions"][0]["partuuid"], self.root["uuid"])
+
+    def test_handoff_rejects_shifted_root_and_altered_windows(self):
+        self.root["start_lba"] += 1
+        with self.assertRaises(EvidenceError):
+            mount_handoff(self.plan, self.assessment)
+        self.root["start_lba"] -= 1
+        self.disk["partitions"][2]["sectors"] -= 1
+        with self.assertRaises(EvidenceError):
+            mount_handoff(self.plan, self.assessment)
+
+    def test_handoff_rejects_mounted_or_untrusted_partition_identifiers(self):
+        for replacement in ({"in_use": True}, {"filesystem_uuid": "literal\ninvalid"}):
+            with self.subTest(replacement=replacement):
+                root = self.root.copy()
+                self.disk["partitions"][-1] = {**root, **replacement}
+                with self.assertRaises(EvidenceError):
+                    mount_handoff(self.plan, self.assessment)
+
+    def test_windows_profile_path_stays_inside_the_selected_drive(self):
+        self.assertEqual(profile_location(r"%SystemDrive%\Users\Maya", "C:"), ("Users", "Maya"))
+        for path in (r"D:\Users\Maya", r"C:\Users\..\Maya", r"C:\Users\Default",
+                     r"C:\Users\defaultuser0", r"\Users\Maya"):
+            with self.subTest(path=path):
+                self.assertIsNone(profile_location(path, "C:"))
+
+    def test_installed_sharing_needs_explicit_identity_and_supported_folders(self):
+        config = {
+            "schema_version": 1, "partition_uuid": self.root["uuid"],
+            "filesystem_uuid": "FACA0000FACA0001", "uid": 1000,
+            "profile": ["Users", "Maya"], "folders": ["Documents", "Downloads"],
+        }
+        self.assertEqual(validate_configuration(config), config)
+        for change in ({"uid": 0}, {"profile": ["Users", "Public"]}, {"folders": [".."]},
+                       {"folders": ["Documents", "Documents"]}, {"filesystem_uuid": "../device"}):
+            with self.subTest(change=change), self.assertRaises(EvidenceError):
+                validate_configuration({**config, **change})
+
+    def test_installer_shares_only_folders_present_in_the_fresh_assessment(self):
+        profile = ["Users", "Maya"]
+        report = {"profiles": [{"path": profile, "folders": ["Documents", "Downloads"]}]}
+        selected_folders({"share": {"profile": profile, "folders": ["Documents"]}}, report)
+        for selection in (
+            {"profile": profile, "folders": ["Pictures"]},
+            {"profile": profile, "folders": ["Documents", "Documents"]},
+            {"profile": ["Users", "Other"], "folders": ["Documents"]},
+        ):
+            with self.subTest(selection=selection), self.assertRaises(EvidenceError):
+                selected_folders({"share": selection}, report)
+
+    def test_firmware_entries_must_point_to_the_reviewed_esp(self):
+        esp = self.plan["plan"]["windows"]["efi_uuid"]
+        entry = f"Boot0004* Windows Boot Manager HD(1,GPT,{esp.upper()},0x800,0x82000)/File({WINDOWS_LOADER})"
+        self.assertTrue(firmware_has(entry, esp, WINDOWS_LOADER))
+        self.assertFalse(firmware_has(entry, self.root["uuid"], WINDOWS_LOADER))
+
+    def test_advanced_paths_exclude_windows_and_other_accounts(self):
+        profile = ["Users", "Maya"]
+        self.assertTrue(allowed_folder(["Projects", "Studio work"], profile))
+        self.assertTrue(allowed_folder(["Users", "Maya", "Music", "Live"], profile))
+        for path in ([], ["windows", "Temp"], ["ProgramData"], ["$Recycle.Bin"], ["Projects", ".."],
+                     ["Projects", "NUL.txt"], ["Projects", "space "], ["Users", "Maya"],
+                     ["Users", "Other", "Documents"], ["Users", "Maya", "AppData", "Local"]):
+            with self.subTest(path=path):
+                self.assertFalse(allowed_folder(path, profile))
+
+    def test_additional_drive_letters_require_unique_matching_gpt_and_ntfs(self):
+        system = self.assessment["windows"][0]
+        data_id = "b0000000-0000-4000-8000-000000000009"
+        data = {**self.disk["partitions"][2], "uuid": data_id, "filesystem_uuid": "FACA0000FACA0009"}
+        self.disk["partitions"].append(data)
+        details = {"drive_letter": "F:", "mounted_letters": {"F:": system["system_uuid"], "D:": data_id}}
+        self.assertEqual([d["letter"] for d in verified_drives([self.disk], system, details)], ["D:", "F:"])
+        details["mounted_letters"]["E:"] = data_id
+        self.assertEqual([d["letter"] for d in verified_drives([self.disk], system, details)], ["F:"])
+        details["mounted_letters"] = {"F:": data_id, "D:": data_id}
+        self.assertEqual([d["letter"] for d in verified_drives([self.disk], system, details)], ["F:"])
+
+    def test_both_setup_modes_keep_the_reviewed_volume_identity_and_access(self):
+        windows = self.assessment["windows"][0]
+        drives = verified_drives([self.disk], windows, {"drive_letter": "F:", "mounted_letters": {}})
+        report = {"drives": drives}
+        folders = [{"drive": "F:", "path": ["Projects", "Studio work"]}]
+        for mode in ("move", "dual_boot"):
+            note = {"share": {"mode": mode, "access": "read_write", "profile": None, "folders": folders}}
+            with self.subTest(mode=mode):
+                record = sharing_record(note, report, folder_requests(note))
+                config = validate_configuration(dict(record, uid=1000))
+                self.assertEqual(config["mode"], mode)
+                self.assertEqual(config["access"], "read_write")
+                self.assertEqual(config["system"]["partition_uuid"], windows["system_uuid"])
+                self.assertEqual(config["volumes"][0]["folders"], [["Projects", "Studio work"]])
+                config["volumes"][0]["folders"].append(["projects"])
+                with self.assertRaises(EvidenceError):
+                    validate_configuration(config)

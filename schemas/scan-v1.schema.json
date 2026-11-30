@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Debian Move storage diagnostics, version 1",
+  "type": "object",
+  "required": ["schema_version"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "source": { "enum": ["fixture", "live"] },
+    "firmware": { "enum": ["uefi", "legacy_or_unavailable", "unknown"] },
+    "devices": { "type": "array", "items": { "$ref": "#/$defs/device" } },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {
+          "enum": ["invalid_input", "input_too_large", "input_unreadable",
+                   "probe_unavailable", "probe_failed", "platform_unsupported"]
+        },
+        "message": { "type": "string" }
+      }
+    }
+  },
+  "oneOf": [
+    { "required": ["source", "firmware", "devices", "findings"], "not": { "required": ["error"] } },
+    { "required": ["error"], "not": { "anyOf": [
+      { "required": ["source"] }, { "required": ["firmware"] },
+      { "required": ["devices"] }, { "required": ["findings"] }
+    ] } }
+  ],
+  "$defs": {
+    "bytes": { "type": "integer", "minimum": 0, "maximum": 18446744073709551615 },
+    "nullableString": { "type": ["string", "null"] },
+    "device": {
+      "type": "object",
+      "required": ["kernel_name", "kind", "size_bytes", "partition_table", "partition_type",
+                   "filesystem", "geometry", "logical_sector_bytes", "read_only", "removable",
+                   "transport", "mounted", "children"],
+      "properties": {
+        "kernel_name": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["disk", "partition", "optical", "loop", "complex_storage", "other"] },
+        "size_bytes": { "$ref": "#/$defs/bytes" },
+        "partition_table": { "$ref": "#/$defs/nullableString" },
+        "partition_type": { "$ref": "#/$defs/nullableString" },
+        "filesystem": { "$ref": "#/$defs/nullableString" },
+        "geometry": {
+          "type": ["object", "null"],
+          "required": ["start_bytes", "length_bytes"],
+          "properties": {
+            "start_bytes": { "$ref": "#/$defs/bytes" },
+            "length_bytes": { "$ref": "#/$defs/bytes" }
+          }
+        },
+        "logical_sector_bytes": { "type": ["integer", "null"], "minimum": 0, "maximum": 4294967295 },
+        "read_only": { "type": "boolean" },
+        "removable": { "type": "boolean" },
+        "transport": { "$ref": "#/$defs/nullableString" },
+        "mounted": { "type": ["boolean", "null"] },
+        "identifiers": {
+          "type": "object",
+          "required": ["device_path", "partition_table_uuid", "partition_uuid", "filesystem_uuid",
+                       "wwn", "mount_points"],
+          "properties": {
+            "device_path": { "$ref": "#/$defs/nullableString" },
+            "partition_table_uuid": { "$ref": "#/$defs/nullableString" },
+            "partition_uuid": { "$ref": "#/$defs/nullableString" },
+            "filesystem_uuid": { "$ref": "#/$defs/nullableString" },
+            "wwn": { "$ref": "#/$defs/nullableString" },
+            "mount_points": { "type": ["array", "null"], "items": { "type": "string" } }
+          }
+        },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/device" } }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": ["code", "severity", "device"],
+      "properties": {
+        "code": {
+          "enum": ["uefi_not_verified", "no_disks_observed", "non_gpt_disk",
+                   "bitlocker_signature", "complex_storage", "ntfs_candidate"]
+        },
+        "severity": { "enum": ["attention_required", "unsupported"] },
+        "device": { "$ref": "#/$defs/nullableString" }
+      }
+    }
+  }
+}

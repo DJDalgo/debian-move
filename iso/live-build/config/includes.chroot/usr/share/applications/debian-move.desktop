@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Debian Move
+GenericName=Read-only storage discovery
+Comment=Check storage and firmware for Debian Move
+Exec=/usr/bin/debian-move-welcome --live
+TryExec=/usr/bin/debian-move-welcome
+Terminal=false
+Categories=System;

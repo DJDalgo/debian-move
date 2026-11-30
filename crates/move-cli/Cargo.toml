@@ -1,0 +1,17 @@
+[package]
+name = "move-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "debian-move"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+move-core.workspace = true
+move-discovery.workspace = true
+serde.workspace = true
+serde_json.workspace = true
