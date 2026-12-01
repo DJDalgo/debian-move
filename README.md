@@ -2,7 +2,7 @@
 
 Debian Move is an unofficial project that helps Windows users plan a move to Debian 13 or prepare to use both operating systems. The goal is to keep personal files in place and open them from either system.
 
-> **Development preview.** The downloadable live image stops at **Review**. It checks your computer and makes a plan. Installation, automatic Windows resizing, app installation from the wizard, and activation of folder sharing are outside this preview.
+> **Development preview.** The downloadable live image can now boot and properly mount the Windows File and File System onto the Debian Installation. Dual-Booting is also working. Other aspects and a lot of little peices are very unstable and not very functional, but the main inner workings of the Move Enguine and the Installer are functional.
 
 ## Download and get started
 
