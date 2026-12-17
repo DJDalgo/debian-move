@@ -1,15 +1,19 @@
 [Unit]
 Description=Connect authorised Windows folders
 After=local-fs.target
+Before=display-manager.service
 ConditionPathExists=/etc/debian-move/sharing.json
 
 [Service]
-Type=simple
+Type=notify
+NotifyAccess=all
 WorkingDirectory=/usr/lib/debian-move
 ExecStart=/usr/bin/python3 -E -s -m installer.assessment.runtime
-RuntimeDirectory=debian-move-share
+RuntimeDirectory=debian-move-share debian-move-state
 RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
 TimeoutStopSec=30s
+TimeoutStartSec=3min
 KillMode=mixed
 
 [Install]

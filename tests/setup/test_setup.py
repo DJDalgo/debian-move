@@ -1,7 +1,9 @@
 import copy
 import json
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from installer.assessment.folders import allowed_folder
 from installer.assessment.live import verified_drives
@@ -13,18 +15,22 @@ from installer.calamares.lab.queue import (
     windows_optional_data,
     WINDOWS_LOADER, firmware_has, folder_requests, selected_folders, sharing_record, windows_menu_entry,
 )
-from installer.calamares.lab.resize import parse_resize_info
+from installer.calamares.lab.resize import NTFSRESIZE, parse_resize_info, resize_windows
 
 
 class SetupTest(unittest.TestCase):
-    def test_native_boot_menu_replaces_only_the_verified_loader(self):
-        entry = "if search --fs-uuid --set=root TEST; then\n    chainloader /EFI/Microsoft/Boot/bootmgfw.efi\nfi\n"
+    def test_native_boot_menu_adds_hotkey_and_keeps_the_efi_partition_search(self):
+        entry = ("menuentry 'Windows Boot Manager' --class windows {\n"
+                 "  if search --fs-uuid --set=root TEST; then\n"
+                 "    chainloader /EFI/Microsoft/Boot/bootmgfw.efi\n  fi\n}\n")
         self.assertEqual(windows_menu_entry(entry),
-                         entry.replace("/EFI/Microsoft/Boot/bootmgfw.efi", "/EFI/debian/debian-move-windows.efi"))
+                         "menuentry 'Windows Boot Manager' --hotkey=w --class windows {\n"
+                         "  if search --fs-uuid --set=root TEST; then\n"
+                         "    chainloader /EFI/debian/debian-move-windows.efi\n  fi\n}\n")
         with self.assertRaises(EvidenceError):
             windows_menu_entry(entry * 2)
 
-    def test_installer_handoff_requires_explicit_backup_and_live_existing_space(self):
+    def test_installer_handoff_requires_explicit_backup_and_live_evidence(self):
         proposal = {"schema_version": 1, "source": "live", "blocker": None, "plan": {"capacity_gib": 48}}
         note = {"backup_acknowledged": True, "proposal": proposal, "share": None}
         self.assertEqual(reviewed_payload(json.dumps(note).encode()), note)
@@ -81,6 +87,57 @@ class SetupTest(unittest.TestCase):
         self.disk["partitions"][2]["sectors"] -= 1
         with self.assertRaises(EvidenceError):
             mount_handoff(self.plan, self.assessment)
+
+    def test_resize_requires_approval_and_preserves_every_other_partition(self):
+        windows = self.disk["partitions"][2]
+        old_size = windows["sectors"]
+        windows["sectors"] -= 4096
+        self.root["start_lba"] = windows["start_lba"] + windows["sectors"]
+        self.plan["plan"].update(
+            debian_root_start_lba=self.root["start_lba"],
+            windows_shrink={"partition_uuid": windows["uuid"], "original_sectors": old_size,
+                            "new_sectors": windows["sectors"]},
+        )
+        note = {"proposal": self.plan, "share": None, "backup_acknowledged": True,
+                "resize_checked": True, "resize_acknowledged": True}
+        self.assertEqual(reviewed_payload(json.dumps(note).encode()), note)
+        for key in ("backup_acknowledged", "resize_checked", "resize_acknowledged"):
+            with self.subTest(key=key), self.assertRaises(EvidenceError):
+                reviewed_payload(json.dumps(dict(note, **{key: False})).encode())
+        self.assertEqual(mount_handoff(self.plan, self.assessment)["partitions"][0]["partuuid"], self.root["uuid"])
+        for partition, field in ((windows, "start_lba"), (windows, "sectors"),
+                                 (self.disk["partitions"][3], "sectors")):
+            with self.subTest(field=field):
+                original = partition[field]
+                partition[field] += 1
+                with self.assertRaises(EvidenceError):
+                    mount_handoff(self.plan, self.assessment)
+                partition[field] = original
+
+    def test_resize_stops_when_the_exact_ntfs_simulation_fails(self):
+        plan = self.plan["plan"]
+        disk = plan["preserve"]
+        windows = disk["partitions"][2]
+        size = windows["sectors"] - 4096
+        plan.update(debian_root_start_lba=windows["start_lba"] + size,
+                    windows_shrink={"partition_uuid": windows["uuid"],
+                                    "original_sectors": windows["sectors"], "new_sectors": size})
+        device = PurePosixPath("/dev/nvme0n1p3")
+        target = SimpleNamespace(path=device.parent / "nvme0n1", check_partition=Mock())
+        geometry = {"partitions": [{"uuid": windows["uuid"], "node": str(device)}]}
+        blocks = str(windows["sectors"] * disk["sector_bytes"]).encode("ascii")
+        with (
+            patch("installer.calamares.lab.resize.verified_geometry", return_value=geometry),
+            patch("installer.calamares.lab.resize.verified_volume", return_value=device),
+            patch("installer.calamares.lab.resize.run",
+                  side_effect=[blocks, b"", EvidenceError("NTFS simulation failed")]) as run,
+            self.assertRaisesRegex(EvidenceError, "NTFS simulation failed"),
+        ):
+            resize_windows(plan, target, device)
+        self.assertEqual(run.call_count, 3)
+        self.assertIn("--no-act", run.call_args_list[1].args[0])
+        self.assertEqual(run.call_args.args[0][0], NTFSRESIZE)
+        self.assertIn("--no-action", run.call_args.args[0])
 
     def test_handoff_rejects_mounted_or_untrusted_partition_identifiers(self):
         for replacement in ({"in_use": True}, {"filesystem_uuid": "literal\ninvalid"}):

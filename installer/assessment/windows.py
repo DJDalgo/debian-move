@@ -9,7 +9,8 @@ from pathlib import PureWindowsPath
 from uuid import UUID
 
 from apps.debian_move_apps import (
-    AppError, WINDOWS_KEYS, build_plan, clean_text, find_node, open_hive_descriptor, read_apps, value_as,
+    AppError, USER_KEYS, WINDOWS_KEYS, clean_text, find_node, inventory_rows,
+    open_hive_descriptor, read_apps, store_registrations, value_as,
 )
 
 VERSION_KEY = ("Microsoft", "Windows NT", "CurrentVersion")
@@ -163,6 +164,21 @@ def mounted_letters(root):
         return {}
 
 
+def installed_apps(hive, root, accounts):
+    applications = read_apps(hive, WINDOWS_KEYS)
+    try:
+        applications.extend(store_registrations(hive))
+    except (OSError, RuntimeError, UnicodeError, ValueError):
+        pass
+    for account in accounts:
+        try:
+            with regular_file(root, (*account["path"], "NTUSER.DAT")) as opened:
+                applications.extend(read_apps(open_hive_descriptor(opened), USER_KEYS))
+        except (AppError, OSError, RuntimeError, UnicodeError, ValueError):
+            continue
+    return inventory_rows(applications)
+
+
 def inspect_windows(root):
     """Return evidence for a 64-bit Windows client on the supplied volume."""
     try:
@@ -189,16 +205,13 @@ def inspect_windows(root):
                 or [part.casefold() for part in system_root.parts[1:]] != ["windows"]
             ):
                 return None
-            app_plan = build_plan(read_apps(hive, WINDOWS_KEYS), "windows_registry")
+            accounts = profiles(hive, root, system_root.drive)
             return {
                 "release": "windows11" if int(build) >= 22000 else "windows10",
                 "drive_letter": system_root.drive.upper(),
                 "mounted_letters": mounted_letters(root),
-                "profiles": profiles(hive, root, system_root.drive),
-                "apps": [
-                    {"windows_name": item["name"], **item["recommendation"]}
-                    for item in app_plan["applications"] if item["recommendation"]
-                ],
+                "profiles": accounts,
+                "apps": installed_apps(hive, root, accounts),
             }
     except FileNotFoundError:
         return None

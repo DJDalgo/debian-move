@@ -2,7 +2,9 @@
 """Launch the Debian Move preview or the explicitly enabled installer lab."""
 
 import argparse
+from functools import lru_cache
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -10,6 +12,92 @@ from PySide6.QtCore import QObject, Property, QProcess, QTimer, QUrl, Signal, Sl
 from PySide6.QtGui import QFont, QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickWindow  # Registers Qt Quick types with PySide.
+
+
+@lru_cache(maxsize=1)
+def app_directory():
+    base = Path(__file__).resolve().parent
+    return base / "apps" if (base / "apps").is_dir() else base.parents[1] / "apps"
+
+
+@lru_cache(maxsize=1)
+def library_index():
+    folder = app_directory()
+    curated = json.loads((folder / "appbridge-catalog.json").read_text(encoding="utf-8"))
+    names = {item["package"]: item["name"] for item in curated}
+    for line in (folder / "appbridge-library.tsv").read_text(encoding="utf-8").splitlines():
+        key, title, _ = line.split("\t")
+        names[key] = title
+    return sorted(((title.casefold(), key.casefold(), title, key) for key, title in names.items()))
+
+
+# Only these developer-reviewed destinations may open from "Find app".
+# Neither a URL from a registry value nor a user-entered query is trusted.
+DIRECTORIES = {"winux": "https://winuxdb.com/apps", "basecamp": "https://linuxbasecamp.com/apps",
+               "alternativeto": "https://alternativeto.net/"}
+GUIDES = {
+    "control": ("Keep Windows for controller programming. Confirm Linux support with the equipment vendor.", ""),
+    "android": ("Check the game publisher for a Linux build. Android emulator data stays in Windows.", ""),
+    "embedded": ("Keep your vendor toolchain and debug probe setup in Windows until you verify a replacement.", ""),
+    "enterprise": ("Ask your administrator about an approved Linux or web client. Keep your Windows setup.", ""),
+    "finance": ("Use the access method approved by your provider. This terminal needs separate setup.", ""),
+    "tax": ("Check the provider’s web version for your region and tax year before leaving Windows.", ""),
+    "windows": ("Keep Windows for this utility. AppBridge has no verified Linux replacement.", ""),
+    "sdk": ("Install a compatible .NET SDK from Microsoft after setup.",
+            "https://learn.microsoft.com/en-us/dotnet/core/install/linux-debian"),
+    "pwsh": ("Microsoft offers PowerShell separately for Debian.",
+             "https://learn.microsoft.com/en-us/powershell/scripting/install/install-debian"),
+    "mullvad": ("Mullvad offers a Linux app. Install it separately and sign in again.",
+                "https://mullvad.net/en/download/vpn/linux"),
+    "nord": ("Use NordVPN’s own Linux app to keep your subscription.",
+             "https://nordvpn.com/download/linux/"),
+    "icloud": ("Sign in to iCloud on the web. Download cloud-only files before leaving Windows.",
+               "https://support.apple.com/guide/icloud/sign-in-and-use-icloudcom-mm281e3e7d/icloud"),
+    "tailscale": ("Install Tailscale for Linux and authorize this device separately.",
+                  "https://tailscale.com/download/linux"),
+    "zerotier": ("Install ZeroTier for Linux and authorize this device separately.",
+                 "https://www.zerotier.com/download/"),
+}
+
+
+def reference_key(title):
+    return re.sub(r"[^a-z0-9]", "", title.casefold().replace("+", "plus").replace("μ", "u"))
+
+
+@lru_cache(maxsize=1)
+def reference_pages():
+    pages = {}
+    for line in (app_directory() / "appbridge-links.tsv").read_text(encoding="utf-8").splitlines():
+        site, slug, names, guide = line.split("\t")
+        if site not in ("winux", "basecamp") or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,100}", slug):
+            continue
+        for name in names.split("|"):
+            key = reference_key(name)
+            if not key:
+                continue
+            row = pages.setdefault(key, {})
+            row[site] = DIRECTORIES[site] + "/" + slug
+            if guide in GUIDES:
+                row["advice"], row["vendor"] = GUIDES[guide]
+    return pages
+
+
+def references(title):
+    index = reference_pages()
+    name = " ".join(title[:256].casefold().split())
+    # Remove only recognizable version, language and architecture suffixes.
+    # Do not let a prefix match e.g. "Steam" with "Steam Companion".
+    for _ in range(5):
+        row = index.get(reference_key(name))
+        if row:
+            return row
+        shorter = re.sub(r" (?:(?:version |v|build )?[0-9]+(?:\.[0-9]+){0,6}(?:[-+][0-9]+)?"
+                         r"|\((?:x64|x86|32-bit|64-bit|x64 edition|x86 edition|64-bit x64|x64 [a-z-]+|x86 [a-z-]+)\)"
+                         r"|(?:32|64)[ -]bit|x64|x86|- [a-z]{2}-[a-z]{2})$|-(?:x64|x86)$", "", name)
+        if shorter == name:
+            break
+        name = shorter
+    return {}
 
 
 class JsonTask(QObject):
@@ -39,6 +127,12 @@ class JsonTask(QObject):
     @Property("QVariantMap", notify=changed)
     def report(self):
         return self._report
+
+    def reset(self):
+        if self._process.state() == QProcess.ProcessState.NotRunning:
+            self._report = {}
+            self._state = "idle"
+            self.changed.emit()
 
     def start(self, program, args, payload=b""):
         if self._process.state() != QProcess.ProcessState.NotRunning:
@@ -143,7 +237,7 @@ class Setup(QObject):
     def __init__(self, discovery, installation_lab=False):
         super().__init__(discovery)
         self._discovery = discovery
-        self._assessment = JsonTask(self._valid_assessment, timeout=90000, parent=self)
+        self._assessment = JsonTask(self._valid_assessment, timeout=360000, parent=self)
         self._planning = JsonTask(self._valid_plan, parent=self)
         self._browser = JsonTask(self._valid_folders, timeout=90000, parent=self)
         self._installer = JsonTask(lambda result: result.get("session_closed") is True, timeout=0, parent=self)
@@ -158,6 +252,7 @@ class Setup(QObject):
         self._folder_state = "idle"
         self._folder_names = []
         self._sharing_plan = {}
+        self._resize_options = False
 
     @staticmethod
     def _valid_assessment(report):
@@ -218,17 +313,60 @@ class Setup(QObject):
     def installationLab(self):
         return self._installation_lab
 
+    @Slot(str, result="QVariantList")
+    def searchApps(self, text):
+        query = text.strip().casefold()[:120]
+        if not query:
+            return []
+        found = [(0 if title == query or key == query else 1 if title.startswith(query) else 2, title,
+                  key, original, package) for title, key, original, package in library_index()
+                 if query in title or query in key]
+        return [{"name": original, "package": package} for _, _, _, original, package in sorted(found)[:60]]
+
+    @Slot(str, str, result=str)
+    def referenceUrl(self, site, title):
+        # A local lookup narrows a public link. Never construct a query with
+        # untrusted registry data or send the inventory to a remote service.
+        if site not in DIRECTORIES:
+            return ""
+        return references(title).get(site, DIRECTORIES[site])
+
+    @Slot(str, result="QVariantMap")
+    def appGuide(self, title):
+        info = references(title)
+        return {"message": info.get("advice", ""), "url": info.get("vendor", "")}
+
     @Property(str, notify=installationChanged)
     def installationState(self):
+        if self._installer.state == "complete" and self._installer.report.get("installed") is True:
+            return "restarting" if self._installer.report.get("restarting") is True else "installed"
         return self._installer.state
 
-    @Slot(bool)
-    def install(self, backup_acknowledged):
-        if (not self._installation_lab or not backup_acknowledged or self.state != "complete"
-                or not self.proposal.get("plan") or self.proposal["plan"].get("windows_shrink")):
+    @Property(bool, constant=True)
+    def basicGraphicsBoot(self):
+        try:
+            return self._installation_lab and "nomodeset" in Path("/proc/cmdline").read_text().split()
+        except OSError:
+            return False
+
+    @Slot(bool, "QVariantMap", bool, bool)
+    def install(self, backup_acknowledged, appbridge, basic_graphics, resize_acknowledged):
+        plan = self.proposal.get("plan")
+        if (not self._installation_lab or not backup_acknowledged or self.state != "complete" or not plan
+                or self.installationState != "idle"
+                or (plan.get("windows_shrink") and not (self._resize_options and resize_acknowledged))):
             return
-        share = self._sharing_plan if self._sharing_plan.get("folders") else None
-        approval = {"proposal": self.proposal, "share": share, "backup_acknowledged": True}
+        share = None
+        if self._sharing_plan.get("folders"):
+            selected = {row["drive"] for row in self._sharing_plan["folders"]}
+            identities = {drive["letter"]: {key: drive[key] for key in ("partition_uuid", "filesystem_uuid")}
+                          for drive in self._drives if drive["letter"] in selected}
+            share = dict(self._sharing_plan, identities=identities)
+        approval = {"proposal": self.proposal, "share": share, "backup_acknowledged": True,
+                    "basic_graphics": basic_graphics, "resize_checked": self._resize_options,
+                    "resize_acknowledged": resize_acknowledged}
+        if appbridge.get("apps") or appbridge.get("gaming"):
+            approval["appbridge"] = appbridge
         self._installer.start("/usr/bin/pkexec", [str(self.INSTALLER)], json.dumps(approval).encode())
 
     @Slot("QVariantMap")
@@ -272,8 +410,18 @@ class Setup(QObject):
         request = json.dumps({"drive": drive, "path": path, "profile": profile}).encode("utf-8")
         self._browser.start("/usr/bin/pkexec", ["/usr/lib/debian-move/debian-move-assessment", "--browse"], request)
 
+    @Property(bool, notify=changed)
+    def resizeOptions(self):
+        return self._resize_options
+
     @Slot()
-    def prepare(self):
+    @Slot(bool)
+    def prepare(self, resize_options=False):
+        if self.installationState in ("installed", "restarting", "scanning"):
+            return
+        if self.installationState in ("error", "complete"):
+            self._installer.reset()
+        self._resize_options = resize_options and self._installation_lab
         self._profiles = []
         self._apps = []
         self._drives = []
@@ -284,14 +432,26 @@ class Setup(QObject):
                                "folders": ["Documents", "Downloads"]}]
             self._drives = [{"letter": "C:", "system": True}, {"letter": "D:", "system": False}]
             self._apps = [
-                {"windows_name": "VLC media player", "name": "VLC", "package": "vlc", "match": "native"},
+                {"windows_name": "VLC media player", "name": "VLC", "package": "vlc", "match": "native",
+                 "data_title": "VLC playlists"},
                 {"windows_name": "Notepad++", "name": "Geany", "package": "geany", "match": "alternative"},
+                {"windows_name": "Microsoft Edge", "name": "Microsoft Edge", "package": "flatpak:com.microsoft.Edge",
+                 "match": "native", "data_title": "Edge bookmarks"},
+                {"windows_name": "Spotify", "name": "Spotify", "package": "flatpak:com.spotify.Client", "match": "native"},
+                {"windows_name": "TIDAL", "name": "High Tide", "package": "flatpak:io.github.nokse22.high-tide",
+                 "match": "alternative"},
+                {"windows_name": "Roblox Player", "name": "Sober", "package": "flatpak:org.vinegarhq.Sober",
+                 "match": "alternative", "details": "Community compatibility tool"},
+                {"windows_name": "Steam", "name": "Steam", "package": "steam-installer", "match": "native"},
+                {"windows_name": "Sample Windows app", "name": "Sample Windows app",
+                 "package": None, "match": "unavailable"},
             ]
             self.propose(0)
         else:
-            self._assessment.start(
-                "/usr/bin/pkexec", ["/usr/lib/debian-move/debian-move-assessment"]
-            )
+            arguments = ["/usr/lib/debian-move/debian-move-assessment"]
+            if self._resize_options:
+                arguments.append("--resize-limits")
+            self._assessment.start("/usr/bin/pkexec", arguments)
 
     @Slot(int)
     def propose(self, capacity):
@@ -352,6 +512,7 @@ def main():
     args = parser.parse_args()
     app = QGuiApplication([sys.argv[0]])
     app.setApplicationName("Debian Move")
+    app.setDesktopFileName("debian-move")
     discovery = Discovery(args.cli.resolve(), live=args.live, fixture=args.fixture)
     engine = load_window(app, discovery, args.fullscreen, args.installation_lab)
     return app.exec() if engine.rootObjects() else 1

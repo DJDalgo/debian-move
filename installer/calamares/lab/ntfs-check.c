@@ -10,36 +10,41 @@
 #include <ntfs-3g/volume.h>
 #include <ntfs-3g/logfile.h>
 
-static int clean_journal(ntfs_volume *volume)
+enum { UNREADABLE = 2, DIRTY = 3, HIBERNATED = 4, JOURNAL = 5, CACHED = 6 };
+
+static int journal_status(ntfs_volume *volume)
 {
     ntfs_inode *inode = ntfs_inode_open(volume, FILE_LogFile);
     if (!inode)
-        return 0;
+        return JOURNAL;
 
-    int clean = 0;
+    int status = JOURNAL;
     ntfs_attr *journal = ntfs_attr_open(inode, AT_DATA, AT_UNNAMED, 0);
     if (journal) {
         RESTART_PAGE_HEADER *restart = NULL;
-        clean = ntfs_check_logfile(journal, &restart)
-            && ntfs_is_logfile_clean(journal, restart)
-            && (!restart || restart->major_ver != const_cpu_to_le16(2));
+        if (ntfs_check_logfile(journal, &restart) && ntfs_is_logfile_clean(journal, restart))
+            status = restart && restart->major_ver == const_cpu_to_le16(2) ? CACHED : EXIT_SUCCESS;
         free(restart);
         ntfs_attr_close(journal);
     }
-    return ntfs_inode_close(inode) == 0 && clean;
+    return ntfs_inode_close(inode) == 0 ? status : JOURNAL;
 }
 
 int main(int argc, char *argv[])
 {
     if (argc != 2)
-        return EXIT_FAILURE;
+        return UNREADABLE;
 
     ntfs_volume *volume = ntfs_mount(argv[1], NTFS_MNT_RDONLY | NTFS_MNT_FORENSIC);
     if (!volume)
-        return EXIT_FAILURE;
+        return UNREADABLE;
 
-    int clean = !(volume->flags & VOLUME_IS_DIRTY)
-        && ntfs_volume_check_hiberfile(volume, 0) == 0
-        && clean_journal(volume);
-    return ntfs_umount(volume, FALSE) == 0 && clean ? EXIT_SUCCESS : EXIT_FAILURE;
+    int status = EXIT_SUCCESS;
+    if (volume->flags & VOLUME_IS_DIRTY)
+        status = DIRTY;
+    else if (ntfs_volume_check_hiberfile(volume, 0) != 0)
+        status = HIBERNATED;
+    else
+        status = journal_status(volume);
+    return ntfs_umount(volume, FALSE) == 0 ? status : UNREADABLE;
 }

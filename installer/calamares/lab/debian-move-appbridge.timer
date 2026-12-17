@@ -1,0 +1,10 @@
+[Unit]
+Description=Start AppBridge after Debian boots
+
+[Timer]
+OnBootSec=15s
+OnUnitInactiveSec=10min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

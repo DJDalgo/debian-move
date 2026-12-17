@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=AppBridge
+Comment=Show setup progress on the first login
+Exec=/usr/bin/debian-move-appbridge --welcome
+Icon=debian-move
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

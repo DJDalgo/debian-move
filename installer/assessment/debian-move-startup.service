@@ -1,0 +1,19 @@
+[Unit]
+Description=Check the Debian Move startup menu
+After=local-fs.target
+ConditionPathExists=/etc/debian-move/startup.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/debian-move-startup --status
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+RuntimeDirectory=debian-move-startup
+RuntimeDirectoryPreserve=yes
+TimeoutStartSec=45s
+
+[Install]
+WantedBy=multi-user.target

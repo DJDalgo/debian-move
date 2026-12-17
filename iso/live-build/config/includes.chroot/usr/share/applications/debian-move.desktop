@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Debian Move
+Icon=debian-move
 GenericName=Read-only storage discovery
 Comment=Check storage and firmware for Debian Move
 Exec=/usr/bin/debian-move-welcome --live

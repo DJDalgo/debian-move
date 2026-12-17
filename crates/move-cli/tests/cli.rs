@@ -2,7 +2,7 @@ use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 fn cli(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_debian-move"))
@@ -15,22 +15,59 @@ fn parse(output: &Output) -> Value {
     serde_json::from_slice(&output.stdout).unwrap()
 }
 
-fn proposal(evidence: &Value) -> Value {
+fn json_command(args: &[&str], request: &Value) -> Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_debian-move"))
-        .args(["propose", "--evidence", "-"])
+        .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn()
         .unwrap();
     child
         .stdin
         .take()
         .unwrap()
-        .write_all(&serde_json::to_vec(evidence).unwrap())
+        .write_all(&serde_json::to_vec(request).unwrap())
         .unwrap();
-    let output = child.wait_with_output().unwrap();
+    child.wait_with_output().unwrap()
+}
+
+fn proposal(evidence: &Value) -> Value {
+    let output = json_command(&["propose", "--evidence", "-"], evidence);
     assert!(output.status.success());
     parse(&output)
+}
+
+#[test]
+fn appbridge_labels_native_clients_and_community_alternatives() {
+    let output = json_command(
+        &["appbridge-inventory"],
+        &json!([
+            {"name": "SpotifyAB.SpotifyMusic", "scope": "store_registration"},
+            {"name": "TIDAL", "scope": "system"},
+            {"name": "Roblox Player", "scope": "user"},
+            {"name": "Roblox Studio", "scope": "user"},
+            {"name": "Roblox Studio", "scope": "system"},
+            {"name": "Unknown registered app", "scope": "system"}
+        ]),
+    );
+    assert!(output.status.success());
+    let rows = parse(&output);
+    let rows = rows.as_array().unwrap();
+    assert_eq!(rows.len(), 5);
+    assert_eq!(rows[0]["package"], "flatpak:org.vinegarhq.Sober");
+    assert_eq!(rows[0]["match"], "alternative");
+    assert_eq!(rows[1]["package"], "flatpak:org.vinegarhq.Vinegar");
+    assert_eq!(rows[2]["package"], "flatpak:com.spotify.Client");
+    assert_eq!(rows[2]["match"], "native");
+    assert_eq!(rows[3]["package"], "flatpak:io.github.nokse22.high-tide");
+    assert!(rows[4]["package"].is_null());
+    let invalid = json_command(
+        &["appbridge-install"],
+        &json!(["flatpak:arbitrary.remote.App"]),
+    );
+    assert_eq!(invalid.status.code(), Some(3));
+    assert!(invalid.stdout.is_empty());
 }
 
 fn setup_evidence() -> Value {

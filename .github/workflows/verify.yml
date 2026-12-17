@@ -1,0 +1,28 @@
+name: Debian 13 checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 25
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install Git and CA certificates
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install Debian build and test dependencies
+        run: xargs -a tools/debian-ci-packages.txt apt-get install -y --no-install-recommends
+      - name: Check Rust, setup, AppBridge, Qt and boot helpers
+        run: bash tools/check-debian.sh

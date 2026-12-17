@@ -23,6 +23,10 @@ MAX_RESULT = 8 * 1024 * 1024
 ENVIRONMENT = {"PATH": "/usr/sbin:/usr/bin", "LC_ALL": "C.UTF-8"}
 PROJECT = Path(__file__).resolve().parents[2]
 EFI_GLOBAL = "8be4df61-93ca-11d2-aa0d-00e098032b8c"
+NTFS_RESIZE = "/usr/sbin/ntfsresize"
+NTFS_CHECK = "/opt/debian-move-lab/bin/debian-move-ntfs-check"
+DEVICE_SIZE = re.compile(rb"^Current device size:[ \t]*([0-9]{1,20}) bytes(?: |$)", re.MULTILINE)
+MINIMUM_SIZE = re.compile(rb"^You might resize at ([0-9]{1,20}) bytes(?: |$)", re.MULTILINE)
 
 
 def command(arguments, timeout=30, *, payload=None, **options):
@@ -126,8 +130,11 @@ def gpt_disk(device):
 
 @contextmanager
 def mounted_volume(device, filesystem, uid=65534, gid=65534, *, writable=False):
-    with tempfile.TemporaryDirectory(prefix="debian-move-volume-", dir="/run") as private:
-        mountpoint = Path(private) / "source"
+    # Never recursively clean up a mount point. If unmount fails or a mount
+    # command times out, it could still expose the entire Windows volume.
+    private = Path(tempfile.mkdtemp(prefix="debian-move-volume-", dir="/run"))
+    mountpoint = private / "source"
+    try:
         mountpoint.mkdir(mode=0o700)
         mode = "rw" if writable else "ro"
         options = f"{mode},nosuid,nodev,noexec,uid={uid},gid={gid},fmask=0177,dmask=0077"
@@ -152,6 +159,13 @@ def mounted_volume(device, filesystem, uid=65534, gid=65534, *, writable=False):
                 os.close(fd)
         finally:
             command(["/usr/bin/umount", mountpoint], stdout=subprocess.DEVNULL)
+    finally:
+        # rmdir cannot descend into a mounted volume or delete nonempty paths.
+        try:
+            mountpoint.rmdir()
+            private.rmdir()
+        except OSError:
+            pass
 
 
 def inspect_partition(device, filesystem, request=None):
@@ -237,7 +251,48 @@ def folder_reader(fd, request):
     return {"folders": browse_folders(fd, request["path"], request["profile"])}
 
 
-def assess(cli, browse=None, verify=None):
+def parse_resize_info(output, expected_bytes):
+    sizes = DEVICE_SIZE.findall(output)
+    minimums = MINIMUM_SIZE.findall(output)
+    if len(sizes) != 1 or len(minimums) != 1 or int(sizes[0]) != expected_bytes:
+        raise EvidenceError("Debian Move could not verify the NTFS resize limits.")
+    minimum = int(minimums[0])
+    if not 0 < minimum < expected_bytes:
+        raise EvidenceError("The NTFS resize limit is outside the Windows partition.")
+    return minimum
+
+
+def resize_limits(evidence, paths):
+    if not evidence["layout_complete"] or len(evidence["windows"]) != 1:
+        raise EvidenceError("The resize check requires one verified Windows installation.")
+    windows = evidence["windows"][0]
+    disks = [disk for disk in evidence["disks"] if disk["uuid"] == windows["disk_uuid"]]
+    if len(disks) != 1:
+        raise EvidenceError("The Windows drive is ambiguous.")
+    disk = disks[0]
+    matching = [part for part in disk["partitions"] if part["uuid"] == windows["system_uuid"]]
+    if (len(matching) != 1 or not disk["writable"] or disk["removable"]
+            or disk["sector_bytes"] not in (512, 4096) or any(p["in_use"] for p in disk["partitions"])):
+        raise EvidenceError("The Windows drive is in use or its layout could not be verified.")
+    part = matching[0]
+    if part["type_uuid"] != BASIC_DATA or part["filesystem"] != "ntfs" or not part["filesystem_uuid"]:
+        raise EvidenceError("The resize check requires an unencrypted Windows NTFS volume.")
+    path = paths[part["uuid"]]
+    if Path(f"/dev/disk/by-partuuid/{part['uuid']}").resolve(strict=True) != path:
+        raise EvidenceError("The Windows partition changed during the resize check.")
+    try:
+        command([NTFS_CHECK, path], stdout=subprocess.DEVNULL)
+        output = command([NTFS_RESIZE, "--info", "--no-progress-bar", path],
+                         stdout=subprocess.PIPE, timeout=300).stdout
+    except EvidenceError as error:
+        raise EvidenceError("The resize check requires a clean and fully shut down Windows filesystem.") from error
+    device_bytes = disk["sector_bytes"] * part["sectors"]
+    return {"partition_uuid": part["uuid"], "filesystem_uuid": part["filesystem_uuid"],
+            "disk_uuid": disk["uuid"], "device_bytes": device_bytes,
+            "minimum_bytes": parse_resize_info(output, device_bytes)}
+
+
+def assess(cli, browse=None, verify=None, check_resize=False, geometry_only=False):
     if os.geteuid() != 0 or os.readlink("/proc/self/ns/mnt") == os.readlink("/proc/1/ns/mnt"):
         raise EvidenceError("Start the read-only assessment in its private mount namespace.")
     report = command_json([cli, "scan", "--live", "--json", "--include-identifiers"])
@@ -267,8 +322,8 @@ def assess(cli, browse=None, verify=None):
             disk, paths = gpt_disk(device)
             evidence["disks"].append(disk)
             all_paths.update(paths)
-            if not any(p["filesystem"] == "ntfs" and p["type_uuid"] == BASIC_DATA
-                       for p in disk["partitions"]):
+            if geometry_only or not any(p["filesystem"] == "ntfs" and p["type_uuid"] == BASIC_DATA
+                                        for p in disk["partitions"]):
                 continue
             for windows, windows_details in inspect_disk(disk, paths):
                 evidence["windows"].append(windows)
@@ -293,7 +348,18 @@ def assess(cli, browse=None, verify=None):
         for uuid, paths in folders.items():
             if inspect_partition(all_paths[uuid], "ntfs", {"paths": paths}) is not True:
                 raise EvidenceError("A selected Windows folder could not be verified.")
-    return {"evidence": evidence, "profiles": profiles, "apps": details.get("apps", []),
+    if check_resize:
+        try:
+            evidence["ntfs_resize"] = resize_limits(evidence, all_paths)
+        except (EvidenceError, OSError, KeyError) as error:
+            problems.append(str(error) if isinstance(error, EvidenceError)
+                            else "The Windows resize limits could not be verified.")
+    apps = details.get("apps", [])
+    if apps:
+        from apps.appbridge import data_title
+        for app in apps:
+            app["data_title"] = data_title(app) if app["package"] else ""
+    return {"evidence": evidence, "profiles": profiles, "apps": apps,
             "drives": drives, "problems": problems}
 
 
@@ -316,6 +382,8 @@ def main():
     request = parser.add_mutually_exclusive_group()
     request.add_argument("--browse", action="store_true")
     request.add_argument("--verify-folders", action="store_true")
+    request.add_argument("--geometry-only", action="store_true")
+    parser.add_argument("--resize-limits", action="store_true")
     args = parser.parse_args()
     try:
         if args.reader:
@@ -330,9 +398,9 @@ def main():
         elif args.browse or args.verify_folders:
             selection = read_request()
             result = (assess(args.cli, browse=selection) if args.browse
-                      else assess(args.cli, verify=selection))
+                      else assess(args.cli, verify=selection, check_resize=args.resize_limits))
         else:
-            result = assess(args.cli)
+            result = assess(args.cli, check_resize=args.resize_limits, geometry_only=args.geometry_only)
         print(json.dumps(result, ensure_ascii=True))
         return 0
     except (EvidenceError, OSError, ValueError, KeyError, TypeError) as error:

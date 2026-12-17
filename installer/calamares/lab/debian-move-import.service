@@ -1,0 +1,17 @@
+[Unit]
+Description=Import selected Windows app data after resizing
+After=local-fs.target
+ConditionPathExists=/etc/debian-move/import.json
+ConditionPathExists=!/etc/debian-move/sharing.json
+
+[Service]
+Type=oneshot
+WorkingDirectory=/usr/lib/debian-move
+ExecStart=/usr/bin/python3 -E -s -m apps.deferred
+Nice=5
+UMask=0077
+PrivateMounts=yes
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=multi-user.target

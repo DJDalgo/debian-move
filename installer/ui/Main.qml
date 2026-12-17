@@ -2,432 +2,310 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-ApplicationWindow {
+MoveShell {
     id: window
     required property QtObject discovery
     required property QtObject setup
     property bool showDiscovery: false
     property bool showSetup: false
-    property bool dark: Qt.styleHints.colorScheme === Qt.ColorScheme.Dark
-    readonly property color canvasColor: dark ? "#1a1518" : "#f8f5f5"
-    readonly property color panelColor: dark ? "#251e22" : "#ffffff"
-    readonly property color textColor: dark ? "#f9edf0" : "#221c20"
-    readonly property color mutedColor: dark ? "#c8b6bc" : "#61535a"
-    readonly property color lineColor: dark ? "#57414a" : "#e3d7dc"
-    readonly property color accent: dark ? "#f38aab" : "#a50e43"
-    readonly property color buttonColor: dark ? "#9e1746" : "#a50e43"
-    readonly property color tint: dark ? "#39222d" : "#f9e8ee"
-    readonly property var devices: discovery.report.devices || []
+    readonly property bool scanning: discovery.state === "scanning"
+    readonly property bool scanned: discovery.state === "complete"
+    readonly property var disks: (discovery.report.devices || []).filter(device => device.kind === "disk")
     readonly property var findings: discovery.report.findings || []
-    readonly property var disks: diskRows(devices)
-
-    width: 1000
-    height: 680
-    minimumWidth: 560
-    minimumHeight: 440
-    title: qsTr("Debian Move")
-    color: canvasColor
-    visible: true
+    readonly property bool demo: !setup.installationLab
+    sections: [[qsTr("Welcome"),"start"], [qsTr("System check"),"display"],
+               [qsTr("Storage"),"drive"], [qsTr("Windows files"),"folder"],
+               [qsTr("AppBridge"),"apps"], [qsTr("Review"),"review"]]
+    current: showSetup ? setupPage.step+2 : showDiscovery ? 1 : 0
+    contextLabel: demo ? qsTr("1.0   /   Preview only") : qsTr("1.0   /   Debian 13")
+    locked: scanning || setupPage.busy || setupPage.installing || setupPage.completed
     onClosing: function(event) {
         if (setupPage.installing)
-            event.accepted = false;
+            event.accepted = false
     }
-
-    function formatBytes(bytes) {
-        if (bytes >= 1099511627776)
-            return qsTr("%1 TiB").arg(Number(bytes / 1099511627776).toLocaleString(Qt.locale(), "f", 1))
-        if (bytes >= 1073741824)
-            return qsTr("%1 GiB").arg(Number(bytes / 1073741824).toLocaleString(Qt.locale(), "f", 1))
-        return qsTr("%1 MiB").arg(Number(bytes / 1048576).toLocaleString(Qt.locale(), "f", 1))
+    function toStep(i) {
+        if (locked || i >= current) return
+        showSetup = i >= 2
+        showDiscovery = i >= 1
+        if (i >= 2) setupPage.step = i-2
+        scroll.contentY = 0
     }
-
-    function diskRows(nodes) {
-        return nodes.filter(device => device.kind === "disk");
+    onSectionRequested: function(index) { toStep(index) }
+    function sizeText(bytes) {
+        if (bytes < 1073741824) return Math.round(bytes/1048576) + " MiB"
+        const unit = bytes >= 1099511627776 ? 1099511627776 : 1073741824
+        const value = Number(bytes / unit).toLocaleString(Qt.locale(), "f", 1)
+        return value + (unit === 1073741824 ? " GiB" : " TiB")
     }
-
-    function totalBytes() {
-        const seen = new Set();
-        let size = 0;
-        for (const disk of disks) {
-            if (!seen.has(disk.kernel_name)) {
-                seen.add(disk.kernel_name);
-                size += disk.size_bytes;
-            }
-        }
-        return size;
-    }
-
     function findingText(code) {
         switch (code) {
-        case "uefi_not_verified": return qsTr("UEFI boot could not be verified.");
-        case "no_disks_observed": return qsTr("No disk devices were observed.");
-        case "non_gpt_disk": return qsTr("This drive uses an unsupported partition table.");
-        case "bitlocker_signature": return qsTr("A BitLocker signature was reported.");
-        case "complex_storage": return qsTr("A complex storage layout was reported.");
-        case "ntfs_candidate": return qsTr("NTFS was detected. Windows and filesystem health still require verification.");
-        default: return qsTr("Additional storage checks are required.");
+        case "uefi_not_verified": return qsTr("Start this USB in UEFI mode to install.")
+        case "no_disks_observed": return qsTr("No drives were detected.")
+        case "non_gpt_disk": return qsTr("A drive uses an unsupported partition table.")
+        case "bitlocker_signature": return qsTr("An encrypted Windows volume was detected. Setup cannot resize or share an encrypted drive.")
+        case "complex_storage": return qsTr("A drive uses a storage layout that needs manual review.")
+        case "ntfs_candidate": return qsTr("Windows-compatible storage found. The next step checks Windows and its startup files.")
+        default: return qsTr("This computer needs an additional storage check.")
         }
     }
 
-    function partitionTableName(table) {
-        if (table === "gpt")
-            return qsTr("GPT partition table");
-        if (table === "dos")
-            return qsTr("MBR partition table");
-        return qsTr("Partition table unknown");
-    }
-
-    function firmwareName(value) {
-        if (value === "uefi")
-            return qsTr("UEFI observed");
-        if (value === "legacy_or_unavailable")
-            return qsTr("UEFI information unavailable");
-        return qsTr("Firmware unknown");
-    }
-
-    function beginDiscovery() {
-        showDiscovery = true;
-        body.contentItem.contentY = 0;
-        discoveryTitle.forceActiveFocus(Qt.TabFocusReason);
-        discovery.scan();
-    }
-
-    component Caption: Text {
-        color: window.mutedColor
-        font.pixelSize: 14
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-    }
-
-    component SecondaryButton: ActionButton {
-        foreground: window.textColor
-        surface: window.panelColor
-        outline: window.lineColor
-        focusColor: window.accent
-    }
-
-    ColumnLayout {
+    Flickable {
+        id: scroll
+        parent: window.workArea
         anchors.fill: parent
-        spacing: 0
-
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 76
-            color: window.panelColor
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: window.width < 720 ? 24 : 42
-                anchors.rightMargin: anchors.leftMargin
-                spacing: 12
-
-                Rectangle {
-                    Layout.preferredWidth: 32
-                    Layout.preferredHeight: 32
-                    color: window.buttonColor
-                    radius: 8
-                    Rectangle { x: 8; y: 8; width: 12; height: 12; radius: 3; color: "#ffffff" }
-                    Rectangle { x: 13; y: 13; width: 12; height: 12; radius: 3; color: "#f4a8c0"; border.color: window.buttonColor }
-                }
-                Text {
-                    text: qsTr("Debian Move")
-                    color: window.textColor
-                    font.pixelSize: 17
-                    font.weight: Font.DemiBold
-                }
-                Item { Layout.fillWidth: true }
-                SecondaryButton {
-                    text: window.dark ? qsTr("Light appearance") : qsTr("Dark appearance")
-                    onClicked: window.dark = !window.dark
-                }
-            }
-            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: window.lineColor }
+        contentHeight: mainBody.implicitHeight + 2 * mainBody.y
+        contentWidth: width
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar {
+            policy: scroll.contentHeight > scroll.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
         }
+        clip: true
+        ColumnLayout {
+            id: mainBody
+            width: window.pageWidth
+            x: (parent.width-width)/2
+            y: Math.min(42, Math.max(19, (window.height-445)*.1))
+            spacing: 19
 
-        ScrollView {
-            id: body
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            contentWidth: availableWidth
-            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-            clip: true
-
-            Item {
-                implicitWidth: body.availableWidth
-                implicitHeight: content.implicitHeight + 68
-                ColumnLayout {
-                    id: content
-                    y: window.showDiscovery ? 34 : Math.max(34, (body.availableHeight - implicitHeight) / 2 - 12)
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: Math.min(body.availableWidth - (window.width < 720 ? 48 : 84), 980)
-                    spacing: 20
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
-                        Caption {
-                            Layout.fillWidth: true
-                            text: qsTr("Unofficial development preview")
-                            font.weight: Font.DemiBold
-                        }
-                        Caption {
-                            visible: window.discovery.fixture
-                            text: qsTr("Synthetic example")
-                            color: window.accent
-                            font.weight: Font.DemiBold
-                        }
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: !window.showDiscovery
+                spacing: 18
+                MoveCard {
+                    theme: window
+                    padding: window.height > 750 ? 30 : 20
+                    color: window.dark ? "#282944" : "#eeefff"
+                    border.color: window.dark ? "#414460" : "#e0e2f6"
+                    gap: 7
+                    WelcomeArt {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredHeight: Math.max(114, Math.min(221, window.height*0.27))
+                        Layout.preferredWidth: Math.min(window.pageWidth-60, height*2.15)
                     }
-
-                    GridLayout {
-                        visible: !window.showDiscovery && !window.showSetup
-                        Layout.fillWidth: true
-                        columns: window.width < 770 ? 1 : 2
-                        columnSpacing: 36
-                        rowSpacing: 20
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            spacing: 15
-                            Text {
-                                Layout.fillWidth: true
-                                text: qsTr("Welcome to\nDebian Move")
-                                textFormat: Text.PlainText
-                                wrapMode: Text.WordWrap
-                                color: window.textColor
-                                font.pixelSize: window.width < 770 ? 42 : 50
-                                font.weight: Font.Bold
-                                Accessible.role: Accessible.Heading
-                            }
-                            Caption {
-                                Layout.fillWidth: true
-                                text: qsTr("Install Debian without leaving your digital life behind.")
-                                font.pixelSize: 19
-                                color: window.textColor
-                            }
-                            Caption {
-                                Layout.fillWidth: true
-                                text: qsTr("Debian Move is designed to keep Windows and Debian available on the same computer and share your personal folders. In this preview, you can check your computer’s storage or try the live desktop.")
-                                lineHeight: 1.25
-                            }
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 345
-                            Layout.preferredHeight: 236
-                            color: window.tint
-                            border.color: window.lineColor
-                            radius: 16
-                            ColumnLayout {
-                                anchors.fill: parent
-                                anchors.margins: 20
-                                spacing: 10
-                                Caption {
-                                    Layout.fillWidth: true
-                                    text: qsTr("What Debian Move is designed to do")
-                                    color: window.accent
-                                    font.weight: Font.DemiBold
-                                }
-                                Repeater {
-                                    model: [qsTr("Keep Windows available"), qsTr("Install Debian alongside Windows"), qsTr("Open the same personal files in both")]
-                                    delegate: Rectangle {
-                                        required property string modelData
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        color: window.panelColor
-                                        border.color: window.lineColor
-                                        radius: 8
-                                        Caption {
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 12
-                                            anchors.rightMargin: 12
-                                            verticalAlignment: Text.AlignVCenter
-                                            text: parent.modelData
-                                            color: window.textColor
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    ColumnLayout {
-                        visible: window.showDiscovery && !window.showSetup
-                        Layout.fillWidth: true
-                        spacing: 16
-
-                        Text {
-                            id: discoveryTitle
-                            Layout.fillWidth: true
-                            text: qsTr("Computer discovery")
-                            textFormat: Text.PlainText
-                            wrapMode: Text.WordWrap
-                            color: window.textColor
-                            font.pixelSize: 38
-                            font.weight: Font.Bold
-                            Accessible.role: Accessible.Heading
-                        }
-                        Caption {
-                            Layout.fillWidth: true
-                            text: qsTr("This check reads storage and firmware information. Your drives stay unchanged.")
-                        }
-                        RowLayout {
-                            Layout.fillWidth: true
-                            visible: window.discovery.state === "scanning"
-                            BusyIndicator { running: parent.visible; Layout.preferredWidth: 34; Layout.preferredHeight: 34 }
-                            Caption { Layout.fillWidth: true; text: qsTr("Reading storage information…") }
-                        }
-                        Caption {
-                            objectName: "scanError"
-                            Layout.fillWidth: true
-                            visible: window.discovery.state === "error"
-                            text: qsTr("The storage inventory could not be read. Try scanning again or open the live desktop.")
-                            color: window.accent
-                        }
-                        ColumnLayout {
-                            visible: window.discovery.state === "complete"
-                            Layout.fillWidth: true
-                            spacing: 12
-                            Caption {
-                                objectName: "firmwareSummary"
-                                Layout.fillWidth: true
-                                text: window.firmwareName(window.discovery.report.firmware)
-                                      + (window.disks.length ? qsTr("   •   %1 total disk capacity").arg(window.formatBytes(window.totalBytes())) : "")
-                                color: window.textColor
-                                font.weight: Font.DemiBold
-                            }
-                            Repeater {
-                                model: window.disks
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    Layout.fillWidth: true
-                                    implicitHeight: drive.implicitHeight + 24
-                                    color: window.panelColor
-                                    border.color: window.lineColor
-                                    radius: 9
-                                    ColumnLayout {
-                                        id: drive
-                                        width: parent.width - 28
-                                        x: 14
-                                        y: 12
-                                        spacing: 6
-                                        Caption {
-                                            Layout.fillWidth: true
-                                            text: qsTr("%1   •   %2").arg(modelData.kernel_name).arg(window.formatBytes(modelData.size_bytes))
-                                            color: window.textColor
-                                            font.weight: Font.DemiBold
-                                        }
-                                        Caption {
-                                            Layout.fillWidth: true
-                                            text: window.partitionTableName(modelData.partition_table)
-                                        }
-                                        Repeater {
-                                            model: modelData.children || []
-                                            delegate: Caption {
-                                                required property var modelData
-                                                Layout.fillWidth: true
-                                                text: qsTr("%1   •   %2   •   %3").arg(modelData.kernel_name)
-                                                    .arg(modelData.filesystem ? modelData.filesystem.toUpperCase() : qsTr("Filesystem unknown"))
-                                                    .arg(window.formatBytes(modelData.size_bytes))
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            Repeater {
-                                model: window.findings
-                                delegate: Caption {
-                                    required property var modelData
-                                    Layout.fillWidth: true
-                                    color: window.accent
-                                    text: (modelData.severity === "unsupported" ? qsTr("Unsupported") : qsTr("Attention required"))
-                                          + " — " + (modelData.device ? modelData.device + " · " : "") + window.findingText(modelData.code)
-                                }
-                            }
-                            Caption {
-                                Layout.fillWidth: true
-                                text: qsTr("Available space, Windows version, filesystem health and installation compatibility need further checks.")
-                            }
-                        }
-                    }
-                    SetupPage {
-                        id: setupPage
-                        Layout.fillWidth: true
-                        visible: window.showSetup
-                        setup: window.setup
+                    MoveText {
                         theme: window
+                        horizontalAlignment: Text.AlignHCenter
+                        text: qsTr("Make Debian feel like home")
+                        strong: true
+                        font.weight: Font.Bold
+                        size: window.compact ? 24 : 32
+                        font.letterSpacing: -.55
+                    }
+                    MoveText {
+                        theme: window
+                        text: qsTr("Keep Windows, open your files in Debian and bring along the apps you use.")
+                        horizontalAlignment: Text.AlignHCenter
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.maximumWidth: 530
+                        size: 16
                     }
                 }
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 76
-            color: window.panelColor
-            Rectangle { width: parent.width; height: 1; color: window.lineColor }
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: window.width < 720 ? 24 : 42
-                anchors.rightMargin: anchors.leftMargin
-                spacing: 10
-                SecondaryButton {
-                    visible: window.showDiscovery
-                    enabled: !setupPage.installing
-                    text: qsTr("Back")
-                    onClicked: {
-                        if (window.showSetup && setupPage.step > 0)
-                            setupPage.step--;
-                        else if (window.showSetup)
-                            window.showSetup = false;
-                        else
-                            window.showDiscovery = false;
-                        primary.forceActiveFocus(Qt.TabFocusReason);
-                    }
-                }
-                Item { Layout.fillWidth: true }
-                SecondaryButton {
-                    objectName: "tryDebianButton"
-                    text: qsTr("Try Debian")
-                    enabled: !setupPage.installing
-                    onClicked: Qt.quit()
-                }
-                SecondaryButton {
-                    objectName: "planSetupButton"
-                    visible: window.showDiscovery && !window.showSetup && window.discovery.state === "complete"
-                    text: qsTr("Plan Debian setup")
-                    onClicked: {
-                        window.showSetup = true;
-                        body.contentItem.contentY = 0;
-                        setupPage.begin();
-                    }
-                }
-                ActionButton {
-                    id: primary
-                    objectName: "primaryButton"
-                    text: window.showSetup ? setupPage.actionText
-                                          : window.showDiscovery ? qsTr("Scan again") : qsTr("Get started")
-                    enabled: window.showSetup ? !setupPage.busy && !setupPage.installing && setupPage.installEnabled
-                                             : !window.showDiscovery || window.discovery.state !== "scanning"
-                    foreground: "#ffffff"
-                    surface: window.buttonColor
-                    outline: window.buttonColor
-                    focusColor: window.dark ? "#fbb1c8" : "#241024"
-                    onClicked: {
-                        if (window.showSetup) {
-                            if (setupPage.ready && setupPage.step === 3 && !window.setup.installationLab)
-                                window.showSetup = false;
-                            else
-                                setupPage.advance();
-                            body.contentItem.contentY = 0;
-                        } else if (window.showDiscovery) {
-                            window.discovery.scan();
-                        } else {
-                            window.beginDiscovery();
+                MoveCard {
+                    theme: window
+                    gap: 15
+                    Repeater {
+                        model: [
+                            ["drive", qsTr("Make space for Debian"), qsTr("Use free space or review a resize option if your drive supports it.")],
+                            ["folder", qsTr("Choose Windows folders"), qsTr("Open them in either system and choose whether Debian can edit them.")],
+                            ["apps", qsTr("Set up your apps"), qsTr("AppBridge finds Linux versions and suggests alternatives for you to review.")]
+                        ]
+                        RowLayout {
+                            required property var modelData
+                            spacing: 14
+                            Rectangle {
+                                color: window.tint
+                                radius: 11
+                                implicitWidth: 40
+                                implicitHeight: 40
+                                MoveIcon { anchors.centerIn: parent; name: modelData[0]; ink: window.accent }
+                            }
+                            ColumnLayout {
+                                spacing: 1
+                                MoveText { theme: window; strong: true; text: modelData[1] }
+                                MoveText { theme: window; size: 14; text: modelData[2] }
+                            }
                         }
                     }
-                    Component.onCompleted: forceActiveFocus(Qt.TabFocusReason)
                 }
+                MoveNote {
+                    theme: window
+                    symbol: "safe"
+                    text: window.demo
+                        ? qsTr("This preview lets you explore setup without changing any drives.")
+                        : qsTr("Back up your important files first. Nothing will be written to your drive until you confirm the plan.")
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: window.showDiscovery && !window.showSetup
+                spacing: 18
+                MoveTitle {
+                    theme: window
+                    eyebrow: qsTr("System check")
+                    text: window.scanning ? qsTr("Checking this computer…") :
+                          window.scanned ? qsTr("Your computer at a glance") : qsTr("We couldn’t read the drives")
+                    subtitle: window.discovery.fixture ? qsTr("Showing an example computer. No physical drives were scanned.")
+                                                       : qsTr("This first check reads information about your drives. It makes no changes.")
+                }
+                BusyIndicator { running: visible; visible: window.scanning; Layout.alignment: Qt.AlignHCenter }
+                MoveNote {
+                    objectName: "scanError"
+                    theme: window
+                    visible: window.discovery.state === "error"
+                    warning: true
+                    text: qsTr("Try scanning again. You can also use the Debian desktop without installing.")
+                }
+                MoveCard {
+                    theme: window
+                    visible: window.scanned
+                    RowLayout {
+                        spacing: 12
+                        MoveIcon { name: "display"; ink: window.info; implicitWidth: 26 }
+                        MoveText {
+                            objectName: "firmwareSummary"
+                            theme: window
+                            strong: true
+                            size: 17
+                            text: (window.discovery.report.firmware === "uefi" ? qsTr("UEFI observed") : qsTr("UEFI unavailable"))
+                                  + "   ·   " + window.sizeText(window.disks.reduce((n, d) => n + d.size_bytes, 0))
+                                  + qsTr(" total storage")
+                        }
+                        MoveBadge { theme: window; text: qsTr("Read-only"); tone: "good" }
+                    }
+                    Repeater {
+                        model: window.disks
+                        ColumnLayout {
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            spacing: 9
+                            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: window.lineColor }
+                            RowLayout {
+                                MoveIcon { name: "drive"; ink: window.mutedColor }
+                                MoveText {
+                                    theme: window; strong: true
+                                    text: (modelData.removable ? qsTr("Removable drive") : qsTr("Drive %1").arg(index+1))
+                                        + "   ·   " + (modelData.partition_table || qsTr("Unknown layout")).toUpperCase()
+                                }
+                                MoveText { theme: window; Layout.fillWidth: false; text: window.sizeText(modelData.size_bytes) }
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: implicitHeight
+                                spacing: 8
+                                Repeater {
+                                    model: modelData.children || []
+                                    MoveBadge {
+                                        required property var modelData
+                                        theme: window
+                                        tone: modelData.filesystem === "ntfs" ? "info" : "quiet"
+                                        text: (modelData.filesystem || qsTr("Partition")).toUpperCase() + "  " + window.sizeText(modelData.size_bytes)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Repeater {
+                    model: window.scanned ? [...new Set(window.findings.map(item => item.code))] : []
+                    MoveNote {
+                        required property string modelData
+                        theme: window
+                        warning: modelData !== "ntfs_candidate"
+                        text: window.findingText(modelData)
+                    }
+                }
+                MoveText {
+                    theme: window
+                    visible: window.scanned && !window.demo
+                    text: qsTr("Next we’ll check the Windows installation, look for your apps and work out how much space is available. You’ll review the plan before installing.")
+                }
+            }
+            SetupPage {
+                id: setupPage
+                Layout.fillWidth: true
+                visible: window.showSetup
+                setup: window.setup
+                theme: window
+                onResetScroll: scroll.contentY = 0
+            }
+        }
+        Connections {
+            target: window
+            function onActiveFocusItemChanged() {
+                const child = window.activeFocusItem
+                if (!child || !child.activeFocus || !child.visible || !child.parent) return
+                let ancestor = child.parent
+                while (ancestor && ancestor !== mainBody) ancestor = ancestor.parent
+                if (!ancestor || child.height > scroll.height) return
+                const point = child.mapToItem(scroll.contentItem, 0, 0)
+                if (point.y < scroll.contentY)
+                    scroll.contentY = Math.max(0, point.y-12)
+                else if (point.y+child.height > scroll.contentY+scroll.height)
+                    scroll.contentY = Math.max(0, point.y+child.height-scroll.height+12)
+            }
+        }
+    }
+
+    RowLayout {
+        parent: window.footerArea
+        anchors.fill: parent
+        spacing: 9
+        MoveButton {
+            objectName: "backButton"
+            theme: window
+            text: qsTr("Back")
+            symbol: "back"
+            small: window.compact
+            flatAction: true
+            visible: window.showDiscovery
+            enabled: !window.locked
+            onClicked: window.toStep(window.current-1)
+        }
+        Item { Layout.fillWidth: true }
+        MoveButton {
+            theme: window
+            text: window.demo ? qsTr("Close") : qsTr("Try Debian")
+            small: window.compact
+            visible: !window.showDiscovery || (!window.compact && !window.showSetup)
+            enabled: !window.locked
+            onClicked: Qt.quit()
+        }
+        MoveButton {
+            id: primary
+            objectName: "primaryButton"
+            theme: window
+            text: window.showSetup ? setupPage.actionText
+                : window.showDiscovery ? qsTr("Scan again") : qsTr("Get started")
+            highlightedAction: !prepare.visible
+            small: window.compact && prepare.visible
+            symbol: prepare.visible ? "sync" : ""
+            enabled: !window.locked && (!window.showSetup || setupPage.installEnabled)
+            onClicked: {
+                if (window.showSetup) {
+                    if (setupPage.ready && setupPage.step === 3 && window.demo) Qt.quit()
+                    else setupPage.advance()
+                } else {
+                    window.showDiscovery = true
+                    scroll.contentY = 0
+                    window.discovery.scan()
+                }
+            }
+            Component.onCompleted: forceActiveFocus(Qt.TabFocusReason)
+        }
+        MoveButton {
+            id: prepare
+            objectName: "planSetupButton"
+            theme: window
+            highlightedAction: true
+            text: qsTr("Continue")
+            enabled: !window.locked
+            visible: window.showDiscovery && !window.showSetup && window.scanned
+            onClicked: {
+                window.showSetup = true
+                scroll.contentY = 0
+                setupPage.begin()
             }
         }
     }

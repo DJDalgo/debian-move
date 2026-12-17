@@ -2,7 +2,7 @@
 set -eu
 
 case "$#:${1-}" in
-    0:|1:--browse) ;;
+    0:|1:--browse|1:--resize-limits) ;;
     *) exit 2 ;;
 esac
 cd /usr/lib/debian-move

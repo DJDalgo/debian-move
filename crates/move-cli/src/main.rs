@@ -8,6 +8,14 @@ use move_core::plan::{SetupEvidence, propose};
 use move_core::{BlockDevice, FindingCode, Firmware, SCAN_SCHEMA_VERSION, ScanReport, ScanSource};
 use move_discovery::{ScanError, scan_fixture, scan_live};
 
+#[cfg(target_os = "linux")]
+mod app_files;
+mod appbridge;
+#[cfg(target_os = "linux")]
+mod folders;
+mod handoff;
+mod preferences;
+
 const DEFAULT_FIXTURE: &[u8] = include_bytes!("../../../tests/fixtures/basic-gpt.json");
 const SETUP_FIXTURE: &[u8] = include_bytes!("../../../tests/fixtures/setup-gpt.json");
 const MAX_EVIDENCE_BYTES: u64 = 8 * 1024 * 1024;
@@ -53,6 +61,43 @@ enum Command {
         #[arg(long, value_name = "GIB")]
         size_gib: Option<u64>,
     },
+    /// Match Windows application registrations supplied as JSON on standard input
+    AppbridgeInventory,
+    /// Convert one supported Windows settings document to portable, filtered preferences
+    AppbridgePreferences,
+    /// Apply a reviewed, allowlisted package list supplied as JSON on standard input
+    AppbridgeInstall {
+        /// Emit machine-readable progress for the installed AppBridge dashboard
+        #[arg(long)]
+        events: bool,
+    },
+    /// Return installed packages from the requested catalog subset in one query per source
+    #[cfg(target_os = "linux")]
+    AppbridgeInstalled,
+    /// Copy matched files between two already opened directories without following Windows links
+    #[cfg(target_os = "linux")]
+    AppbridgeCopy {
+        #[arg(long)]
+        source_fd: i32,
+        #[arg(long)]
+        destination_fd: i32,
+    },
+    /// Validate the installer approval and required backup and resize confirmations
+    InstallerApproval,
+    /// Validate Calamares mount input against reviewed and fresh geometry
+    InstallerHandoff,
+    /// List safe child directories of an already opened NTFS directory
+    #[cfg(target_os = "linux")]
+    FolderList {
+        #[arg(long)]
+        fd: i32,
+    },
+    /// Check an already opened NTFS directory before allowing edits
+    #[cfg(target_os = "linux")]
+    FolderCheckWritable {
+        #[arg(long)]
+        fd: i32,
+    },
 }
 
 fn main() -> ExitCode {
@@ -64,6 +109,32 @@ fn main() -> ExitCode {
             include_identifiers,
         } => scan(live, fixture, json, include_identifiers),
         Command::Propose { evidence, size_gib } => propose_setup(evidence, size_gib),
+        Command::AppbridgeInventory => json_operation(|apps| Ok(appbridge::inventory(apps))),
+        Command::AppbridgePreferences => json_operation(preferences::convert),
+        #[cfg(target_os = "linux")]
+        Command::AppbridgeInstalled => json_operation(|packages| {
+            appbridge::installed(&appbridge::selected_packages(packages)?)
+        }),
+        Command::AppbridgeInstall { events } => match read_json(io::stdin().lock())
+            .and_then(|packages| appbridge::selected_packages(packages).ok())
+        {
+            Some(packages) => ExitCode::from(u8::from(!appbridge::install(packages, events))),
+            None => {
+                eprintln!("Choose packages from the reviewed AppBridge catalog.");
+                ExitCode::from(3)
+            }
+        },
+        #[cfg(target_os = "linux")]
+        Command::AppbridgeCopy {
+            source_fd,
+            destination_fd,
+        } => json_operation(|request| app_files::copy(source_fd, destination_fd, request)),
+        Command::InstallerApproval => json_operation(handoff::approve),
+        Command::InstallerHandoff => json_operation(handoff::verify),
+        #[cfg(target_os = "linux")]
+        Command::FolderList { fd } => json_output(folders::browse(fd)),
+        #[cfg(target_os = "linux")]
+        Command::FolderCheckWritable { fd } => json_output(folders::verify_writable(fd)),
     }
 }
 
@@ -127,7 +198,7 @@ fn scan(live: bool, fixture: Option<PathBuf>, json: bool, include_identifiers: b
     }
 }
 
-fn read_evidence(reader: impl Read) -> Option<SetupEvidence> {
+fn read_json<T: serde::de::DeserializeOwned>(reader: impl Read) -> Option<T> {
     let mut bytes = Vec::new();
     reader
         .take(MAX_EVIDENCE_BYTES + 1)
@@ -139,15 +210,37 @@ fn read_evidence(reader: impl Read) -> Option<SetupEvidence> {
     serde_json::from_slice(&bytes).ok()
 }
 
+fn json_operation<T: serde::de::DeserializeOwned, R: serde::Serialize>(
+    operation: impl FnOnce(T) -> Result<R, &'static str>,
+) -> ExitCode {
+    let result = read_json(io::stdin().lock())
+        .ok_or("Could not read the installer request.")
+        .and_then(operation);
+    json_output(result)
+}
+
+fn json_output<R: serde::Serialize>(result: Result<R, &str>) -> ExitCode {
+    match result {
+        Ok(report) => match write_json(&mut io::stdout().lock(), &report) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::from(5),
+        },
+        Err(message) => {
+            eprintln!("{message}");
+            ExitCode::from(3)
+        }
+    }
+}
+
 fn propose_setup(path: Option<PathBuf>, size_gib: Option<u64>) -> ExitCode {
     let evidence = match path {
-        None => read_evidence(SETUP_FIXTURE),
-        Some(path) if path.as_os_str() == "-" => read_evidence(io::stdin().lock()),
+        None => read_json::<SetupEvidence>(SETUP_FIXTURE),
+        Some(path) if path.as_os_str() == "-" => read_json(io::stdin().lock()),
         Some(path) => std::fs::symlink_metadata(&path)
             .ok()
             .filter(|metadata| metadata.is_file())
             .and_then(|_| File::open(path).ok())
-            .and_then(read_evidence),
+            .and_then(read_json),
     };
     let Some(evidence) = evidence else {
         let _ = writeln!(io::stderr().lock(), "Could not read the setup evidence.");

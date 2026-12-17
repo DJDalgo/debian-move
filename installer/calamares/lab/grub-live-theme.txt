@@ -1,0 +1,59 @@
+title-text: ""
+desktop-color: "#1c2138"
+message-color: "#ffffff"
+
++ image {
+  left = 10%
+  top = 10%
+  file = "move-logo.png"
+}
+
++ label {
+  left = 10%
+  top = 22%
+  width = 80%
+  align = "left"
+  text = "Debian Move   /   1.0"
+  color = "#ff91b3"
+}
+
++ label {
+  left = 10%
+  top = 28%
+  width = 80%
+  align = "left"
+  text = "Start the live desktop and setup assistant"
+  color = "#ffffff"
+}
+
++ boot_menu {
+  left = 10%
+  top = 37%
+  width = 80%
+  height = 37%
+  item_color = "#dce2f5"
+  selected_item_color = "#ffffff"
+  item_height = 30
+  item_padding = 10
+  item_spacing = 5
+  selected_item_pixmap_style = "selection_*.png"
+}
+
++ label {
+  left = 10%
+  top = 78%
+  width = 80%
+  align = "left"
+  text = "Arrow keys to choose    Enter to start    B for basic graphics"
+  color = "#dce2f5"
+}
+
++ label {
+  id = "__timeout__"
+  left = 10%
+  top = 85%
+  width = 80%
+  align = "left"
+  text = "Starting setup in %d seconds"
+  color = "#ffb9aa"
+}

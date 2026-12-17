@@ -41,10 +41,7 @@ chmod +x "$work/config/hooks/normal/0900-debian-move.hook.chroot"
 includes="$work/config/includes.chroot"
 install -D -m 0755 "$CARGO_TARGET_DIR/release/debian-move" "$includes/usr/bin/debian-move"
 install -D -m 0755 "$repo/installer/ui/main.py" "$includes/usr/lib/debian-move/debian-move-welcome"
-install -D -m 0644 "$repo/installer/ui/Main.qml" "$includes/usr/lib/debian-move/Main.qml"
-install -D -m 0644 "$repo/installer/ui/ActionButton.qml" "$includes/usr/lib/debian-move/ActionButton.qml"
-install -D -m 0644 "$repo/installer/ui/SetupPage.qml" "$includes/usr/lib/debian-move/SetupPage.qml"
-install -D -m 0644 "$repo/installer/ui/FolderPicker.qml" "$includes/usr/lib/debian-move/FolderPicker.qml"
+install -m 0644 "$repo"/installer/ui/*.qml "$includes/usr/lib/debian-move/"
 install -D -m 0644 "$repo/installer/assessment/windows.py" \
     "$includes/usr/lib/debian-move/installer/assessment/windows.py"
 install -D -m 0644 "$repo/installer/assessment/live.py" \
@@ -53,15 +50,22 @@ install -D -m 0644 "$repo/installer/assessment/folders.py" \
     "$includes/usr/lib/debian-move/installer/assessment/folders.py"
 install -D -m 0644 "$repo/apps/debian_move_apps.py" \
     "$includes/usr/lib/debian-move/apps/debian_move_apps.py"
+install -D -m 0644 "$repo/apps/appbridge-catalog.json" \
+    "$includes/usr/lib/debian-move/apps/appbridge-catalog.json"
+install -D -m 0644 "$repo/apps/appbridge.py" "$includes/usr/lib/debian-move/apps/appbridge.py"
+install -D -m 0644 "$repo/apps/data.py" "$includes/usr/lib/debian-move/apps/data.py"
+install -D -m 0644 "$repo/apps/appbridge-library.tsv" "$includes/usr/lib/debian-move/apps/appbridge-library.tsv"
+install -D -m 0644 "$repo/apps/appbridge-links.tsv" "$includes/usr/lib/debian-move/apps/appbridge-links.tsv"
 chmod +x "$includes/usr/lib/debian-move/debian-move-assessment"
 ln -s ../lib/debian-move/debian-move-welcome "$includes/usr/bin/debian-move-welcome"
 install -D -m 0644 "$repo/LICENSE" "$includes/usr/share/doc/debian-move/LICENSE"
+install -D -m 0644 "$repo/docs/assets/debian-move.svg" "$includes/usr/share/icons/hicolor/scalable/apps/debian-move.svg"
 
 cd -- "$work"
 lb config --mode debian --distribution trixie --architecture amd64 \
     --binary-image iso-hybrid --bootloaders 'grub-pc grub-efi' --uefi-secure-boot disable \
-    --debian-installer none --archive-areas main --memtest none \
-    --firmware-binary false --firmware-chroot false --iso-volume DEBIAN_MOVE_DEV \
+    --debian-installer none --archive-areas 'main contrib non-free-firmware' --memtest none \
+    --firmware-chroot true --firmware-binary true --apt-recommends true --iso-volume DEBIAN_MOVE_DEV \
     --iso-publisher 'Unofficial Debian Move development image' \
     --bootappend-live 'boot=live components'
 sudo lb build 2>&1 | tee "$output/build.log"

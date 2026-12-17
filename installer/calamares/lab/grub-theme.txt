@@ -1,32 +1,59 @@
-title-text: "Choose your system"
-title-color: "#ffffff"
-desktop-color: "#18293d"
+title-text: ""
+desktop-color: "#1c2138"
 message-color: "#ffffff"
 
-+ boot_menu {
-  left = 25%
-  top = 30%
-  width = 50%
-  height = 42%
-  item_color = "#d9e3ee"
-  selected_item_color = "#ffcf80"
-  item_height = 34
-  item_spacing = 9
++ image {
+  left = 18%
+  top = 5%
+  file = "move-logo.png"
 }
 
 + label {
-  left = 25%
-  top = 76%
-  width = 50%
-  text = "Use the arrow keys and press Enter"
-  color = "#d9e3ee"
+  left = 18%
+  top = 14%
+  width = 64%
+  align = "left"
+  text = "Debian Move"
+  color = "#f5a8bf"
+}
+
++ label {
+  left = 18%
+  top = 20%
+  width = 64%
+  align = "left"
+  text = "Choose an operating system"
+  color = "#ffffff"
+}
+
++ boot_menu {
+  left = 18%
+  top = 30%
+  width = 64%
+  height = 43%
+  item_color = "#c5d0e2"
+  selected_item_color = "#ffffff"
+  item_height = 38
+  item_padding = 12
+  item_spacing = 6
+  selected_item_pixmap_style = "selection_*.png"
+}
+
++ label {
+  left = 18%
+  top = 78%
+  width = 64%
+  align = "left"
+  text = "Arrow keys to choose   Enter to start   W for Windows"
+  color = "#c5d0e2"
 }
 
 + label {
   id = "__timeout__"
-  left = 25%
-  top = 83%
-  width = 50%
+  left = 18%
+  top = 85%
+  width = 64%
+  align = "left"
   text = "Starting Debian in %d seconds"
-  color = "#d9e3ee"
+  color = "#c5d0e2"
 }

@@ -1,0 +1,7526 @@
+[
+  {
+    "aliases": [
+      "actual budget",
+      "actual budget desktop"
+    ],
+    "name": "Actual Budget",
+    "package": "flatpak:com.actualbudget.actual",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "appflowy",
+      "appflowy desktop"
+    ],
+    "name": "AppFlowy",
+    "package": "flatpak:io.appflowy.AppFlowy",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "anytype",
+      "anytype desktop"
+    ],
+    "name": "Anytype",
+    "package": "flatpak:io.anytype.anytype",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "audiveris"
+    ],
+    "name": "Audiveris",
+    "package": "flatpak:org.audiveris.audiveris",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "avidemux",
+      "avidemux vc++ 64bits",
+      "avidemux (64bit)"
+    ],
+    "name": "Avidemux",
+    "package": "flatpak:org.avidemux.Avidemux",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "betterbird",
+      "betterbird (x64 en-us)"
+    ],
+    "name": "Betterbird",
+    "package": "flatpak:eu.betterbird.Betterbird",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "blockbench",
+      "blockbench desktop"
+    ],
+    "name": "Blockbench",
+    "package": "flatpak:net.blockbench.Blockbench",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "bluej"
+    ],
+    "name": "BlueJ",
+    "package": "flatpak:org.bluej.BlueJ",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "bluemail",
+      "bluemail desktop"
+    ],
+    "name": "BlueMail",
+    "package": "flatpak:net.blix.BlueMail",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "cherry studio",
+      "cherrystudio"
+    ],
+    "name": "Cherry Studio",
+    "package": "flatpak:com.cherry_ai.CherryStudio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "chiaki-ng"
+    ],
+    "name": "chiaki-ng",
+    "package": "flatpak:io.github.streetpea.Chiaki4deck",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "chordpro"
+    ],
+    "name": "ChordPro",
+    "package": "chordpro",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "cloudcompare",
+      "cloudcompare stereo"
+    ],
+    "name": "CloudCompare",
+    "package": "flatpak:org.cloudcompare.CloudCompare",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "cppcheck"
+    ],
+    "name": "Cppcheck",
+    "package": "cppcheck-gui",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "drawpile"
+    ],
+    "name": "Drawpile",
+    "package": "flatpak:net.drawpile.drawpile",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "duckstation"
+    ],
+    "name": "DuckStation",
+    "package": "flatpak:org.duckstation.DuckStation",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "easyeda pro",
+      "easyeda professional"
+    ],
+    "name": "EasyEDA Pro",
+    "package": "flatpak:com.easyeda.EasyEDAPro",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "eclipse ide for java developers"
+    ],
+    "name": "Eclipse IDE for Java Developers",
+    "package": "flatpak:org.eclipse.Java",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "ecosia browser"
+    ],
+    "name": "Ecosia Browser",
+    "package": "flatpak:org.ecosia.Browser",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "electronmail"
+    ],
+    "name": "ElectronMail",
+    "package": "flatpak:com.github.vladimiry.ElectronMail",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "ente auth",
+      "ente authenticator"
+    ],
+    "name": "Ente Auth",
+    "package": "flatpak:io.ente.auth",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "famistudio"
+    ],
+    "name": "FamiStudio",
+    "package": "flatpak:org.famistudio.FamiStudio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "fedora media writer"
+    ],
+    "name": "Fedora Media Writer",
+    "package": "flatpak:org.fedoraproject.MediaWriter",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "filebot"
+    ],
+    "name": "FileBot",
+    "package": "flatpak:net.filebot.FileBot",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "flashprint",
+      "flashprint 5",
+      "flashforge flashprint"
+    ],
+    "name": "FlashPrint",
+    "package": "flatpak:com.flashforge.FlashPrint",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gb studio"
+    ],
+    "name": "GB Studio",
+    "package": "flatpak:dev.gbstudio.gb-studio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gephi"
+    ],
+    "name": "Gephi",
+    "package": "flatpak:org.gephi.Gephi",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gitfiend"
+    ],
+    "name": "GitFiend",
+    "package": "flatpak:com.gitfiend.GitFiend",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gittyup"
+    ],
+    "name": "Gittyup",
+    "package": "flatpak:com.github.Murmele.Gittyup",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "glaxnimate"
+    ],
+    "name": "Glaxnimate",
+    "package": "flatpak:org.kde.glaxnimate",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gnu backgammon"
+    ],
+    "name": "GNU Backgammon",
+    "package": "gnubg",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gpxsee"
+    ],
+    "name": "GPXSee",
+    "package": "flatpak:org.gpxsee.GPXSee",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gpt4all",
+      "gpt4all chat"
+    ],
+    "name": "GPT4ALL",
+    "package": "flatpak:io.gpt4all.gpt4all",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gridplayer"
+    ],
+    "name": "GridPlayer",
+    "package": "flatpak:com.vzhd1701.gridplayer",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "imhex"
+    ],
+    "name": "ImHex",
+    "package": "flatpak:net.werwolv.ImHex",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "jitsi meet",
+      "jitsi meet desktop"
+    ],
+    "name": "Jitsi Meet",
+    "package": "flatpak:org.jitsi.jitsi-meet",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "jupyterlab"
+    ],
+    "name": "JupyterLab",
+    "package": "jupyterlab",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "koodo reader",
+      "koodoreader"
+    ],
+    "name": "Koodo Reader",
+    "package": "flatpak:io.github.troyeguo.koodo-reader",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "kreya"
+    ],
+    "name": "Kreya",
+    "package": "flatpak:app.kreya.Kreya",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "lapce"
+    ],
+    "name": "Lapce",
+    "package": "flatpak:dev.lapce.lapce",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "lm studio",
+      "lmstudio"
+    ],
+    "name": "LM Studio",
+    "package": "flatpak:ai.lmstudio.lm-studio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "logisim-evolution"
+    ],
+    "name": "Logisim-evolution",
+    "package": "flatpak:com.github.reds.LogisimEvolution",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "lunacy",
+      "icons8 lunacy"
+    ],
+    "name": "Lunacy",
+    "package": "flatpak:com.icons8.Lunacy",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "lunar client",
+      "lunar client launcher"
+    ],
+    "name": "Lunar Client",
+    "package": "flatpak:com.lunarclient.LunarClient",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "makemkv"
+    ],
+    "name": "MakeMKV",
+    "package": "flatpak:com.makemkv.MakeMKV",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "material maker"
+    ],
+    "name": "Material Maker",
+    "package": "flatpak:io.github.RodZill4.Material-Maker",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "melonds"
+    ],
+    "name": "melonDS",
+    "package": "flatpak:net.kuribo64.melonDS",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mnemosyne"
+    ],
+    "name": "Mnemosyne",
+    "package": "mnemosyne",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mullvad browser",
+      "mullvadbrowser"
+    ],
+    "name": "Mullvad Browser",
+    "package": "flatpak:net.mullvad.MullvadBrowser",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "natron"
+    ],
+    "name": "Natron",
+    "package": "flatpak:fr.natron.Natron",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "neovim-qt",
+      "neovim qt"
+    ],
+    "name": "Neovim-Qt",
+    "package": "neovim-qt",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "notepad next"
+    ],
+    "name": "Notepad Next",
+    "package": "flatpak:com.github.dail8859.NotepadNext",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "notesnook",
+      "notesnook desktop"
+    ],
+    "name": "Notesnook",
+    "package": "flatpak:com.notesnook.Notesnook",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "opencomic"
+    ],
+    "name": "OpenComic",
+    "package": "flatpak:app.opencomic.OpenComic",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "openlp"
+    ],
+    "name": "OpenLP",
+    "package": "openlp",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "openmw"
+    ],
+    "name": "OpenMW",
+    "package": "flatpak:org.openmw.OpenMW",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "openrefine"
+    ],
+    "name": "OpenRefine",
+    "package": "openrefine",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "openutau"
+    ],
+    "name": "OpenUtau",
+    "package": "flatpak:com.openutau.OpenUtau",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "penpot desktop"
+    ],
+    "name": "Penpot Desktop",
+    "package": "flatpak:com.authormore.penpotdesktop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "pgadmin 4",
+      "pgadmin 4 v8",
+      "pgadmin 4 v9"
+    ],
+    "name": "pgAdmin 4",
+    "package": "flatpak:org.pgadmin.pgadmin4",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "plexamp"
+    ],
+    "name": "Plexamp",
+    "package": "flatpak:com.plexamp.Plexamp",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "pocket casts",
+      "pocket casts desktop"
+    ],
+    "name": "Pocket Casts",
+    "package": "flatpak:tech.feliciano.pocket-casts",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "portfolio performance"
+    ],
+    "name": "Portfolio Performance",
+    "package": "flatpak:info.portfolio_performance.PortfolioPerformance",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "power tab editor"
+    ],
+    "name": "Power Tab Editor",
+    "package": "flatpak:com.github.powertab.powertabeditor",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "praat"
+    ],
+    "name": "Praat",
+    "package": "flatpak:org.praat.Praat",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "proton authenticator"
+    ],
+    "name": "Proton Authenticator",
+    "package": "flatpak:me.proton.Authenticator",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "proton mail",
+      "proton mail desktop",
+      "protonmail"
+    ],
+    "name": "Proton Mail",
+    "package": "flatpak:me.proton.Mail",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "proton pass",
+      "protonpass"
+    ],
+    "name": "Proton Pass",
+    "package": "flatpak:me.proton.Pass",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "pulseview"
+    ],
+    "name": "PulseView",
+    "package": "pulseview",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "qownnotes"
+    ],
+    "name": "QOwnNotes",
+    "package": "flatpak:org.qownnotes.QOwnNotes",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "qprompt"
+    ],
+    "name": "QPrompt",
+    "package": "flatpak:com.cuperino.qprompt",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "qview"
+    ],
+    "name": "qView",
+    "package": "flatpak:com.interversehq.qView",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "raspberry pi imager",
+      "raspberry pi imager (64-bit)"
+    ],
+    "name": "Raspberry Pi Imager",
+    "package": "flatpak:org.raspberrypi.rpi-imager",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "restfox"
+    ],
+    "name": "Restfox",
+    "package": "flatpak:dev.restfox.Restfox",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "rnote"
+    ],
+    "name": "Rnote",
+    "package": "flatpak:com.github.flxzt.rnote",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "sabnzbd",
+      "sabnzbd plus"
+    ],
+    "name": "SABnzbd",
+    "package": "flatpak:org.sabnzbd.sabnzbd",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "sejda pdf desktop",
+      "sejda pdf"
+    ],
+    "name": "Sejda PDF Desktop",
+    "package": "flatpak:com.sejda.Sejda",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "serial studio"
+    ],
+    "name": "Serial Studio",
+    "package": "flatpak:com.serial_studio.Serial-Studio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "simplex chat",
+      "simplex desktop"
+    ],
+    "name": "SimpleX Chat",
+    "package": "flatpak:chat.simplex.simplex",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "simplenote",
+      "simplenote for windows"
+    ],
+    "name": "Simplenote",
+    "package": "flatpak:com.simplenote.Simplenote",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "simulide"
+    ],
+    "name": "SimulIDE",
+    "package": "flatpak:com.simulide.simulide",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "sonic visualiser"
+    ],
+    "name": "Sonic Visualiser",
+    "package": "sonic-visualiser",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "speedcrunch"
+    ],
+    "name": "SpeedCrunch",
+    "package": "flatpak:org.speedcrunch.SpeedCrunch",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "steam link",
+      "valve steam link"
+    ],
+    "name": "Steam Link",
+    "package": "flatpak:com.valvesoftware.SteamLink",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "steam rom manager"
+    ],
+    "name": "Steam ROM Manager",
+    "package": "flatpak:com.steamgriddb.steam-rom-manager",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "super productivity",
+      "superproductivity"
+    ],
+    "name": "Super Productivity",
+    "package": "flatpak:com.super_productivity.SuperProductivity",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "sweet home 3d"
+    ],
+    "name": "Sweet Home 3D",
+    "package": "flatpak:com.sweethome3d.Sweethome3d",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "syncplay"
+    ],
+    "name": "Syncplay",
+    "package": "syncplay",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "tenacity"
+    ],
+    "name": "Tenacity",
+    "package": "flatpak:org.tenacityaudio.Tenacity",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "tortoisehg"
+    ],
+    "name": "TortoiseHg",
+    "package": "tortoisehg",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "tradingview",
+      "tradingview desktop"
+    ],
+    "name": "TradingView",
+    "package": "flatpak:com.tradingview.tradingview",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "twine"
+    ],
+    "name": "Twine",
+    "package": "flatpak:org.twinery.Twine",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "upscayl"
+    ],
+    "name": "Upscayl",
+    "package": "flatpak:org.upscayl.Upscayl",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "vesktop"
+    ],
+    "name": "Vesktop",
+    "package": "flatpak:dev.vencord.Vesktop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "waterfox",
+      "waterfox (x64 en-us)"
+    ],
+    "name": "Waterfox",
+    "package": "flatpak:net.waterfox.waterfox",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "webots"
+    ],
+    "name": "Webots",
+    "package": "flatpak:com.cyberbotics.webots",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "wings 3d"
+    ],
+    "name": "Wings 3D",
+    "package": "flatpak:com.wings3d.WINGS",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "x minecraft launcher",
+      "xmcl"
+    ],
+    "name": "X Minecraft Launcher",
+    "package": "flatpak:app.xmcl.voxelum",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "xnconvert",
+      "xnconvert (x64)"
+    ],
+    "name": "XnConvert",
+    "package": "flatpak:com.xnview.XnConvert",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "yacreader"
+    ],
+    "name": "YACReader",
+    "package": "flatpak:com.yacreader.YACReader",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "yandex browser",
+      "yandexbrowser"
+    ],
+    "name": "Yandex Browser",
+    "package": "flatpak:ru.yandex.Browser",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "zeal"
+    ],
+    "name": "Zeal",
+    "package": "flatpak:org.zealdocs.Zeal",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "amibroker",
+      "metastock",
+      "metatrader",
+      "metatrader 4",
+      "metatrader 5",
+      "ninjatrader",
+      "ninjatrader 8",
+      "ninjatrader desktop"
+    ],
+    "name": "TradingView",
+    "package": "flatpak:com.tradingview.tradingview",
+    "match": "alternative",
+    "details": "Charting only. Broker connections, trading tools and account data stay in Windows."
+  },
+  {
+    "aliases": [
+      "eraser",
+      "eraser 6",
+      "heidi eraser"
+    ],
+    "name": "File Shredder",
+    "package": "flatpak:com.github.ADBeveridge.Raider",
+    "match": "alternative",
+    "details": "File deletion tool. Secure erasure cannot be guaranteed on SSDs or shared storage."
+  },
+  {
+    "aliases": [
+      "icue",
+      "asus aura creator",
+      "mystic light",
+      "cooler master masterplus+",
+      "gigabyte rgb fusion",
+      "logitech g hub agent",
+      "hyperx ngenuity",
+      "razer chroma rgb",
+      "steelseries engine 3",
+      "steelseries gg",
+      "signalrgb",
+      "signal rgb",
+      "asrock polychrome rgb"
+    ],
+    "name": "OpenRGB",
+    "package": "flatpak:org.openrgb.OpenRGB",
+    "match": "alternative",
+    "details": "Lighting controls on supported devices only. Firmware, fan curves and macros stay in Windows."
+  },
+  {
+    "aliases": [
+      "nvidia geforce experience",
+      "geforce experience",
+      "amd relive",
+      "amd radeon relive",
+      "amd software adrenalin edition",
+      "medal",
+      "medal.tv",
+      "twitch studio",
+      "overwolf outplayed",
+      "xsplit gamecaster",
+      "microsoft game bar"
+    ],
+    "name": "OBS Studio",
+    "package": "obs-studio",
+    "match": "alternative",
+    "details": "Screen recording and streaming only. This does not install a graphics driver."
+  },
+  {
+    "aliases": [
+      "excel",
+      "microsoft office excel",
+      "lotus 1-2-3",
+      "quattro pro",
+      "corel quattro pro"
+    ],
+    "name": "LibreOffice Calc",
+    "package": "libreoffice-calc",
+    "match": "alternative",
+    "details": "Open spreadsheets. Check macros, add-ins and formulas after moving."
+  },
+  {
+    "aliases": [
+      "powerpoint",
+      "microsoft office powerpoint",
+      "microsoft powerpoint viewer",
+      "prezi desktop"
+    ],
+    "name": "LibreOffice Impress",
+    "package": "libreoffice-impress",
+    "match": "alternative",
+    "details": "Edit presentations. Fonts, transitions and embedded media may differ."
+  },
+  {
+    "aliases": [
+      "word",
+      "microsoft word viewer",
+      "microsoft works word processor",
+      "softmaker textmaker"
+    ],
+    "name": "LibreOffice Writer",
+    "package": "libreoffice-writer",
+    "match": "alternative",
+    "details": "Review layout and fonts when opening documents."
+  },
+  {
+    "aliases": [
+      "lightroom",
+      "lightroom classic",
+      "adobe lightroom classic cc",
+      "dxo photolab",
+      "on1 photo raw",
+      "skylum luminar neo",
+      "luminar neo",
+      "adobe camera raw"
+    ],
+    "name": "darktable",
+    "package": "darktable",
+    "match": "alternative",
+    "details": "Develop RAW photos. Export previous edits separately."
+  },
+  {
+    "aliases": [
+      "microsoft teams classic",
+      "teams classic",
+      "microsoft teams free",
+      "microsoft teams (new)",
+      "microsoft teams for work or school"
+    ],
+    "name": "Portal for Teams",
+    "package": "flatpak:com.github.IsmaelMartinez.teams_for_linux",
+    "match": "alternative",
+    "details": "Community client for Teams. Sign in again."
+  },
+  {
+    "aliases": [
+      "firefox developer edition",
+      "firefox nightly",
+      "mozilla firefox developer edition",
+      "mozilla firefox nightly"
+    ],
+    "name": "Firefox ESR",
+    "package": "firefox-esr",
+    "match": "alternative",
+    "details": "Debian’s extended support release. Development features and extensions may differ."
+  },
+  {
+    "aliases": [
+      "epic games store",
+      "gog.com galaxy",
+      "amazon games launcher"
+    ],
+    "name": "Heroic Games Launcher",
+    "package": "flatpak:com.heroicgameslauncher.hgl",
+    "match": "alternative",
+    "details": "Community launcher. Games and account access depend on the publisher."
+  },
+  {
+    "aliases": [
+      "windows sandbox",
+      "windows virtual pc",
+      "virtual pc",
+      "parallels desktop"
+    ],
+    "name": "GNOME Boxes",
+    "package": "gnome-boxes",
+    "match": "alternative",
+    "details": "Create a virtual machine. Existing guests and licenses do not transfer automatically."
+  },
+  {
+    "aliases": [
+      "minitool partition wizard free",
+      "macrorit partition expert"
+    ],
+    "name": "GNOME Disks",
+    "package": "gnome-disk-utility",
+    "match": "alternative",
+    "details": "Inspect storage in GNOME. No partition work is performed by AppBridge."
+  },
+  {
+    "aliases": [
+      "ea games",
+      "ea launcher",
+      "origin client",
+      "ea app installer"
+    ],
+    "name": "Lutris",
+    "package": "flatpak:net.lutris.Lutris",
+    "match": "alternative",
+    "details": "Community game launcher. Sign in separately and check individual game compatibility."
+  },
+  {
+    "aliases": [
+      "adobe photoshop lightroom editor",
+      "adobe photoshop elements editor",
+      "photofiltre",
+      "photoshop elements",
+      "pixelmator pro",
+      "affinity photo 2 (msix)"
+    ],
+    "name": "GIMP",
+    "package": "gimp",
+    "match": "alternative",
+    "details": "Photo editor. Layers, effects and brushes may differ."
+  },
+  {
+    "aliases": [
+      "capcut desktop",
+      "adobe premiere rush",
+      "vegas movie studio",
+      "magix movie edit pro",
+      "videopad video editor"
+    ],
+    "name": "Kdenlive",
+    "package": "kdenlive",
+    "match": "alternative",
+    "details": "Export your finished video and keep the original project for editing in Windows."
+  },
+  {
+    "aliases": [
+      "programmer's notepad",
+      "textpad",
+      "ultraedit-32",
+      "editpad lite",
+      "editpad pro",
+      "akelpad"
+    ],
+    "name": "Geany",
+    "package": "geany",
+    "match": "alternative",
+    "details": "Code editor with syntax highlighting. Install plugins separately."
+  },
+  {
+    "aliases": [
+      "etcher",
+      "usbimager",
+      "fedora liveusb creator",
+      "windows usb/dvd download tool",
+      "wintousb",
+      "raspberry pi usb boot",
+      "unetbootin"
+    ],
+    "name": "ISO Image Writer",
+    "package": "flatpak:org.kde.isoimagewriter",
+    "match": "alternative",
+    "details": "Write compatible Linux images. Windows installation media needs a different tool."
+  },
+  {
+    "aliases": [
+      "aomei backupper standard",
+      "backup and restore",
+      "easeus todo backup free",
+      "file history"
+    ],
+    "name": "Déjà Dup Backups",
+    "package": "deja-dup",
+    "match": "alternative",
+    "details": "Set up new file backups. Existing backup archives and schedules stay in Windows."
+  },
+  {
+    "aliases": [
+      "obs studio portable"
+    ],
+    "name": "OBS Studio",
+    "package": "obs-studio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "spotify premium",
+      "spotify desktop"
+    ],
+    "name": "Spotify",
+    "package": "flatpak:com.spotify.Client",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mpv for windows"
+    ],
+    "name": "mpv",
+    "package": "mpv",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft vs code (user)"
+    ],
+    "name": "Visual Studio Code",
+    "package": "flatpak:com.visualstudio.code",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "avast antivirus",
+      "avast free antivirus",
+      "avast one",
+      "avast premium security",
+      "avg",
+      "avg antivirus",
+      "avg antivirus free",
+      "bitdefender antivirus",
+      "bitdefender antivirus free",
+      "bitdefender total security",
+      "bitdefender internet security",
+      "bitdefender",
+      "bitdefender agent",
+      "malwarebytes",
+      "malwarebytes anti-malware",
+      "malwarebytes free",
+      "norton",
+      "norton 360",
+      "norton security",
+      "norton antivirus",
+      "norton internet security",
+      "mcafee total protection",
+      "mcafee livesafe",
+      "mcafee antivirus",
+      "kaspersky",
+      "kaspersky antivirus",
+      "kaspersky anti-virus",
+      "kaspersky internet security",
+      "kaspersky total security",
+      "kaspersky standard",
+      "kaspersky plus",
+      "kaspersky premium",
+      "eset security",
+      "eset nod32 antivirus",
+      "eset internet security",
+      "eset smart security",
+      "avira antivirus",
+      "avira free security",
+      "panda dome",
+      "sophos home",
+      "trend micro maximum security",
+      "webroot secureanywhere"
+    ],
+    "name": "ClamTk",
+    "package": "clamtk",
+    "match": "alternative",
+    "details": "Manual malware scanning with ClamAV. Does not replace a Windows security subscription."
+  },
+  {
+    "aliases": [
+      "acronis cyber protect home office",
+      "acronis cyber protect",
+      "acronis backup",
+      "veeam backup",
+      "aomei backupper",
+      "easeus todo backup",
+      "backblaze",
+      "o&o diskimage",
+      "paragon backup & recovery",
+      "bvckup 2",
+      "genie timeline"
+    ],
+    "name": "Déjà Dup Backups",
+    "package": "deja-dup",
+    "match": "alternative",
+    "details": "File backups only. Start a new backup on Debian and keep any older images."
+  },
+  {
+    "aliases": [
+      "adobe creative cloud",
+      "adobe creative cloud desktop",
+      "creative cloud",
+      "affinity by canva",
+      "affinity",
+      "adobe photoshop express",
+      "corel photo-paint",
+      "photofiltre studio x",
+      "pixlr",
+      "fotor"
+    ],
+    "name": "GIMP",
+    "package": "gimp",
+    "match": "alternative",
+    "details": "Photo and bitmap editing only. Use Inkscape for vectors and Scribus for publishing."
+  },
+  {
+    "aliases": [
+      "articulate storyline",
+      "articulate storyline 360",
+      "articulate 360",
+      "adobe captivate",
+      "ispring suite",
+      "presenter 360",
+      "prezi next",
+      "prezi video"
+    ],
+    "name": "LibreOffice Impress",
+    "package": "libreoffice-impress",
+    "match": "alternative",
+    "details": "Presentations only. Interactive courses need to be rebuilt."
+  },
+  {
+    "aliases": [
+      "autoruns",
+      "autoruns for windows",
+      "sysinternals autoruns",
+      "microsoft autoruns",
+      "autorun organizer",
+      "startup delayer"
+    ],
+    "name": "jdSimpleAutostart",
+    "package": "flatpak:page.codeberg.JakobDev.jdSimpleAutostart",
+    "match": "alternative",
+    "details": "Manage apps that open when you sign in to Debian. Windows startup entries do not transfer."
+  },
+  {
+    "aliases": [
+      "battlenet",
+      "battle.net launcher",
+      "blizzard app",
+      "blizzard battle.net",
+      "amazon games app",
+      "legacy games launcher",
+      "ubisoft game launcher",
+      "bethesda.net launcher",
+      "ubisoft game launcher (uplay)",
+      "ea app for windows",
+      "glyph client",
+      "epic online services launcher"
+    ],
+    "name": "Lutris",
+    "package": "flatpak:net.lutris.Lutris",
+    "match": "alternative",
+    "details": "Install a game launcher in Lutris. Check each game and anti-cheat requirement."
+  },
+  {
+    "aliases": [
+      "britannica desktop",
+      "encyclopaedia britannica",
+      "encyclopedia britannica",
+      "britannica ultimate reference suite",
+      "encarta",
+      "encarta premium",
+      "microsoft encarta",
+      "microsoft encarta premium",
+      "microsoft encarta reference library",
+      "microsoft student with encarta premium"
+    ],
+    "name": "Kiwix",
+    "package": "kiwix",
+    "match": "alternative",
+    "details": "Download a new offline reference library. Proprietary encyclopedias cannot be imported."
+  },
+  {
+    "aliases": [
+      "chemdraw",
+      "chemdraw professional",
+      "chemdraw prime",
+      "chemdraw ultra",
+      "chemoffice",
+      "chemoffice professional",
+      "acd/chemsketch",
+      "chemsketch",
+      "biovia draw"
+    ],
+    "name": "xdrawchem",
+    "package": "xdrawchem",
+    "match": "alternative",
+    "details": "2D molecule drawing. Export supported chemical formats first."
+  },
+  {
+    "aliases": [
+      "cpu z",
+      "cpuid cpu z",
+      "hwinfo32",
+      "pc wizard",
+      "sisoftware sandra",
+      "aida64 engineer",
+      "aida64 business",
+      "intel processor identification utility"
+    ],
+    "name": "Hardinfo",
+    "package": "hardinfo2",
+    "match": "alternative",
+    "details": "System and processor information. Hardware sensor support varies."
+  },
+  {
+    "aliases": [
+      "gpu z",
+      "techpowerup gpu z",
+      "gpu shark",
+      "gpu caps viewer"
+    ],
+    "name": "nvtop",
+    "package": "nvtop",
+    "match": "alternative",
+    "details": "Monitor GPU activity where your driver supports it."
+  },
+  {
+    "aliases": [
+      "dragon naturallyspeaking",
+      "dragon professional",
+      "nuance dragon naturallyspeaking",
+      "nuance dragon",
+      "dragon home",
+      "windows speech recognition",
+      "speech recognition",
+      "whisper desktop",
+      "whisper transcription",
+      "otter.ai"
+    ],
+    "name": "Speech Note",
+    "package": "flatpak:net.mkiol.SpeechNote",
+    "match": "alternative",
+    "details": "Speech recognition and dictation. Download language models separately."
+  },
+  {
+    "aliases": [
+      "adobe dreamweaver",
+      "adobe dreamweaver cc",
+      "adobe dreamweaver cs6",
+      "dreamweaver",
+      "dreamweaver cs6",
+      "microsoft expression web",
+      "microsoft frontpage",
+      "sharepoint designer",
+      "microsoft sharepoint designer",
+      "coffeecup html editor",
+      "rapid css"
+    ],
+    "name": "Bluefish",
+    "package": "bluefish",
+    "match": "alternative",
+    "details": "Edit website files and source code. There is no visual design import."
+  },
+  {
+    "aliases": [
+      "folder lock",
+      "folder guard",
+      "wise folder hider",
+      "axcrypt",
+      "nordlocker",
+      "boxcryptor",
+      "folder protector"
+    ],
+    "name": "Cryptomator",
+    "package": "flatpak:org.cryptomator.Cryptomator",
+    "match": "alternative",
+    "details": "Create a new encrypted vault. Unlock and export original data with your existing app first."
+  },
+  {
+    "aliases": [
+      "garmin express",
+      "garmin basecamp",
+      "garmin mapsource",
+      "garmin connect",
+      "garmin training center",
+      "garmin webupdater"
+    ],
+    "name": "GpsPrune",
+    "package": "gpsprune",
+    "match": "alternative",
+    "details": "View GPS tracks from GPX files. Device firmware and map updates require the original tools."
+  },
+  {
+    "aliases": [
+      "google drive file stream",
+      "google drive for desktop (x64)",
+      "cloudmounter",
+      "mountain duck",
+      "expandrive",
+      "odrive",
+      "air explorer"
+    ],
+    "name": "rclone",
+    "package": "rclone",
+    "match": "alternative",
+    "details": "Command-line file transfer. Configure the provider and sign in again."
+  },
+  {
+    "aliases": [
+      "kitty",
+      "kitty portable",
+      "putty tray",
+      "superputty",
+      "mtputty",
+      "mremoteng putty",
+      "extraputty",
+      "zoc terminal"
+    ],
+    "name": "PuTTY",
+    "package": "putty",
+    "match": "alternative",
+    "details": "SSH terminal for new connections. Import keys separately."
+  },
+  {
+    "aliases": [
+      "lens",
+      "lens desktop",
+      "lens kubernetes ide",
+      "openlens",
+      "mirantis lens"
+    ],
+    "name": "Freelens",
+    "package": "flatpak:app.freelens.Freelens",
+    "match": "alternative",
+    "details": "Manage Kubernetes clusters. Add cluster access manually."
+  },
+  {
+    "aliases": [
+      "outlook",
+      "new outlook",
+      "microsoft outlook for windows",
+      "microsoft office outlook",
+      "outlook express",
+      "inky",
+      "the bat!",
+      "postbox",
+      "mailspring for windows",
+      "foxmail"
+    ],
+    "name": "Thunderbird",
+    "package": "thunderbird",
+    "match": "alternative",
+    "details": "Email, calendars and contacts. Add your accounts again."
+  },
+  {
+    "aliases": [
+      "objectsdock",
+      "stardock objectdock",
+      "stardock objectdock plus",
+      "rainmeter skins",
+      "winstep nexus",
+      "nexus ultimate",
+      "startallback",
+      "startisback",
+      "roundedtb",
+      "taskbarx",
+      "explorerpatcher",
+      "translucenttb",
+      "windowblinds"
+    ],
+    "name": "Extension Manager",
+    "package": "gnome-shell-extension-manager",
+    "match": "alternative",
+    "details": "Find GNOME extensions for panels and docks. Windows skins do not transfer."
+  },
+  {
+    "aliases": [
+      "pdf xchange editor",
+      "pdf-xchange editor plus",
+      "tracker software pdf-xchange editor",
+      "foxit pdf reader",
+      "foxit phantompdf",
+      "pdfelement",
+      "wondershare pdfelement",
+      "adobe acrobat dc",
+      "adobe acrobat standard dc",
+      "pdf architect",
+      "pdf24 reader"
+    ],
+    "name": "Okular",
+    "package": "okular",
+    "match": "alternative",
+    "details": "Read and annotate documents. Some advanced editing features differ."
+  },
+  {
+    "aliases": [
+      "powertoys modern",
+      "microsoft powertoys (preview)",
+      "microsoft powertoys (user)",
+      "powertoys (preview)",
+      "powertoys run",
+      "fancyzones",
+      "windows powertoys"
+    ],
+    "name": "GNOME Tweaks",
+    "package": "gnome-tweaks",
+    "match": "alternative",
+    "details": "Desktop appearance and behavior. Windows shortcuts must be set up again."
+  },
+  {
+    "aliases": [
+      "windows media player",
+      "microsoft movies & tv",
+      "windows dvd player",
+      "quicktime for windows",
+      "quicktime 7",
+      "media player classic home cinema",
+      "mpc-hc",
+      "k-lite codec pack",
+      "gom player plus",
+      "kmplayer 64x",
+      "potplayer-64 bit",
+      "powerdvd"
+    ],
+    "name": "mpv",
+    "package": "mpv",
+    "match": "alternative",
+    "details": "Local video playback. Some protected formats require their original service."
+  },
+  {
+    "aliases": [
+      "rancher desktop",
+      "rancher desktop setup",
+      "docker toolbox",
+      "docker for windows",
+      "docker desktop for windows",
+      "mirantis container runtime"
+    ],
+    "name": "Podman Desktop",
+    "package": "flatpak:io.podman_desktop.PodmanDesktop",
+    "match": "alternative",
+    "details": "Local container management. Re-create connections and images."
+  },
+  {
+    "aliases": [
+      "regshot",
+      "registry explorer",
+      "regscanner",
+      "registry workshop"
+    ],
+    "name": "Registry Spy",
+    "package": "flatpak:org.ajsmith.RegistrySpy",
+    "match": "alternative",
+    "details": "Read Windows registry hives as files. Debian has no Windows registry."
+  },
+  {
+    "aliases": [
+      "rpg maker mv",
+      "rpg maker mz",
+      "rpg maker vx ace",
+      "rpg maker vx",
+      "clickteam fusion",
+      "gamemaker studio",
+      "gamemaker studio 2",
+      "gamemaker",
+      "construct 2",
+      "construct 3"
+    ],
+    "name": "GDevelop",
+    "package": "flatpak:io.gdevelop.ide",
+    "match": "alternative",
+    "details": "Build 2D games in a visual editor. Original RPG Maker project files do not transfer."
+  },
+  {
+    "aliases": [
+      "sage 50",
+      "sage 50 accounts",
+      "sage 50 accounting",
+      "sage 50cloud accounts",
+      "tally prime",
+      "tallyprime",
+      "tally.erp 9",
+      "peachtree accounting",
+      "microsoft money plus",
+      "money manager",
+      "quickbooks pro",
+      "quicken classic"
+    ],
+    "name": "GnuCash",
+    "package": "gnucash",
+    "match": "alternative",
+    "details": "Personal or small business bookkeeping. Review export compatibility with your accountant."
+  },
+  {
+    "aliases": [
+      "tcpview",
+      "sysinternals tcpview",
+      "currports",
+      "netlimiter",
+      "glasswire",
+      "microsoft tcpview",
+      "resource monitor",
+      "networx",
+      "netspeedmonitor"
+    ],
+    "name": "NetPeek",
+    "package": "flatpak:io.github.zingytomato.netpeek",
+    "match": "alternative",
+    "details": "View network activity and local connections."
+  },
+  {
+    "aliases": [
+      "wilcom embroiderystudio",
+      "wilcom embroidery studio",
+      "wilcom embroidery",
+      "hatch embroidery",
+      "adobe fireworks",
+      "serif drawplus"
+    ],
+    "name": "Inkscape",
+    "package": "inkscape",
+    "match": "alternative",
+    "details": "Vector drawing. Embroidery formats require a separate suitable extension."
+  },
+  {
+    "aliases": [
+      "μtorrent",
+      "µtorrent web",
+      "utorrent web",
+      "bittorrent web",
+      "bittorrent classic",
+      "bittorrent pro",
+      "frostwire",
+      "tixati"
+    ],
+    "name": "qBittorrent",
+    "package": "qbittorrent",
+    "match": "alternative",
+    "details": "Open your own torrents again. Transfer jobs and tracker credentials are excluded."
+  },
+  {
+    "aliases": [
+      "unlocker",
+      "iobit unlocker",
+      "lockhunter",
+      "process lasso",
+      "process explorer for windows"
+    ],
+    "name": "System Monitor",
+    "package": "gnome-system-monitor",
+    "match": "alternative",
+    "details": "Inspect resource usage and running apps. Windows handles do not exist on Debian."
+  },
+  {
+    "aliases": [
+      "cff explorer",
+      "pe-bear",
+      "lordpe",
+      "resource hacker",
+      "pe explorer",
+      "hex workshop",
+      "winhex",
+      "010 editor"
+    ],
+    "name": "GHex",
+    "package": "ghex",
+    "match": "alternative",
+    "details": "Inspect binary files in a hex editor. Specialized Windows tooling is not included."
+  },
+  {
+    "aliases": [
+      "git for windows",
+      "git scm",
+      "git scm for windows",
+      "git windows",
+      "git.git"
+    ],
+    "name": "Git",
+    "package": "git",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft vs code",
+      "microsoft.visualstudiocode.user",
+      "vs code",
+      "vscode"
+    ],
+    "name": "Visual Studio Code",
+    "package": "flatpak:com.visualstudio.code",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "obs",
+      "open broadcaster software"
+    ],
+    "name": "OBS Studio",
+    "package": "obs-studio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "qbittorrent.qbittorrent"
+    ],
+    "name": "qBittorrent",
+    "package": "qbittorrent",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "obsidian (current user)",
+      "obsidian (user)",
+      "obsidian.obsidian"
+    ],
+    "name": "Obsidian",
+    "package": "flatpak:md.obsidian.Obsidian",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "syncthing for windows",
+      "syncthing windows setup",
+      "syncthing.syncthing"
+    ],
+    "name": "Syncthing",
+    "package": "syncthing",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "libretro.retroarch"
+    ],
+    "name": "RetroArch",
+    "package": "retroarch",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "xbmc",
+      "xbmc.kodi",
+      "xbmcfoundation.kodi"
+    ],
+    "name": "Kodi",
+    "package": "kodi",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mpv player",
+      "mpv-player",
+      "mpv.io",
+      "shinchiro.mpv"
+    ],
+    "name": "mpv",
+    "package": "mpv",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "videolan vlc",
+      "vlc player"
+    ],
+    "name": "VLC",
+    "package": "vlc",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "audacity team.audacity",
+      "audacity.audacity"
+    ],
+    "name": "Audacity",
+    "package": "audacity",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "handbrake.handbrake"
+    ],
+    "name": "HandBrake",
+    "package": "handbrake",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "telegram",
+      "telegram.telegramdesktop"
+    ],
+    "name": "Telegram Desktop",
+    "package": "flatpak:org.telegram.desktop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "zotero",
+      "zotero standalone",
+      "zotero.zotero"
+    ],
+    "name": "Zotero",
+    "package": "flatpak:org.zotero.Zotero",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "redis insight",
+      "redis.redisinsight",
+      "redisinsight"
+    ],
+    "name": "Redis Insight",
+    "package": "flatpak:com.redis.RedisInsight",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "trilium",
+      "trilium notes",
+      "triliumnext notes",
+      "triliumnext.trilium"
+    ],
+    "name": "Trilium Notes",
+    "package": "flatpak:org.triliumnotes.Trilium",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "xmind",
+      "xmind ltd.xmind",
+      "xmind zen",
+      "xmind.xmind"
+    ],
+    "name": "Xmind",
+    "package": "flatpak:net.xmind.XMind",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "smartgit",
+      "syntevo.smartgit"
+    ],
+    "name": "SmartGit",
+    "package": "flatpak:com.syntevo.SmartGit",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "standard notes",
+      "standardnotes",
+      "standardnotes.standardnotes"
+    ],
+    "name": "Standard Notes",
+    "package": "flatpak:org.standardnotes.standardnotes",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "freeplane",
+      "freeplane.freeplane"
+    ],
+    "name": "Freeplane",
+    "package": "flatpak:org.freeplane.App",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "jgraph.draw"
+    ],
+    "name": "draw.io",
+    "package": "flatpak:com.jgraph.drawio.desktop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "kde iso image writer"
+    ],
+    "name": "ISO Image Writer",
+    "package": "flatpak:org.kde.isoimagewriter",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "wireframesketcher"
+    ],
+    "name": "WireframeSketcher",
+    "package": "flatpak:com.wireframesketcher.WireframeSketcher",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "qucs",
+      "qucs-s"
+    ],
+    "name": "Qucs-S",
+    "package": "flatpak:io.github.ra3xdh.qucs_s",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "google.earthpro"
+    ],
+    "name": "Google Earth Pro",
+    "package": "flatpak:com.google.EarthPro",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "roblox game client",
+      "roblox player beta",
+      "roblox.roblox"
+    ],
+    "name": "Sober",
+    "package": "flatpak:org.vinegarhq.Sober",
+    "match": "alternative",
+    "details": "Community compatibility tool. Game support can change."
+  },
+  {
+    "aliases": [
+      "oracle.virtualbox",
+      "virtualbox",
+      "vmware.workstationpro"
+    ],
+    "name": "GNOME Boxes",
+    "package": "gnome-boxes",
+    "match": "alternative",
+    "details": "For virtual machines. Existing virtual disks are not converted."
+  },
+  {
+    "aliases": [
+      "adobe bridge",
+      "adobe bridge cc",
+      "adobe photoshop elements organizer",
+      "capture one",
+      "capture one express",
+      "capture one pro"
+    ],
+    "name": "digiKam",
+    "package": "digikam",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "adobe fresco",
+      "paint tool sai",
+      "painttool sai ver.2",
+      "sai paint tool"
+    ],
+    "name": "Krita",
+    "package": "krita",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "asus armoury crate",
+      "asus aura",
+      "asus aura sync",
+      "aura sync",
+      "nzxt cam"
+    ],
+    "name": "OpenRGB",
+    "package": "flatpak:org.openrgb.OpenRGB",
+    "match": "alternative",
+    "details": "Lighting support varies by device."
+  },
+  {
+    "aliases": [
+      "battery info view",
+      "batterycare",
+      "batteryinfoview",
+      "batterymon"
+    ],
+    "name": "GNOME Power Statistics",
+    "package": "gnome-power-manager",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "chess for windows",
+      "chess titans",
+      "microsoft chess titans"
+    ],
+    "name": "GNOME Chess",
+    "package": "gnome-chess",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mahjong titans",
+      "microsoft mahjong",
+      "microsoft.microsoftmahjong"
+    ],
+    "name": "Mahjongg",
+    "package": "gnome-mahjongg",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft minesweeper",
+      "microsoft.microsoftminesweeper",
+      "minesweeper",
+      "winmine"
+    ],
+    "name": "Mines",
+    "package": "gnome-mines",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "freecell",
+      "microsoft solitaire collection",
+      "microsoft.microsoftsolitairecollection",
+      "solitaire",
+      "spider solitaire"
+    ],
+    "name": "Aisleriot Solitaire",
+    "package": "aisleriot",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "corel wordperfect office",
+      "microsoft office word",
+      "microsoft wordpad",
+      "wordperfect",
+      "wordperfect office"
+    ],
+    "name": "LibreOffice Writer",
+    "package": "libreoffice-writer",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "access",
+      "microsoft office access"
+    ],
+    "name": "LibreOffice Base",
+    "package": "libreoffice-base",
+    "match": "alternative",
+    "details": "Databases with Access-specific features need manual conversion."
+  },
+  {
+    "aliases": [
+      "mirillis action!",
+      "nvidia shadow play",
+      "nvidia shadowplay",
+      "screenpresso",
+      "shadowplay"
+    ],
+    "name": "OBS Studio",
+    "package": "obs-studio",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft photos",
+      "microsoft.windows.photos",
+      "pictureflect photo viewer",
+      "windows live photo gallery",
+      "windows photo viewer"
+    ],
+    "name": "nomacs",
+    "package": "nomacs",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "cisco webex",
+      "cisco webex app",
+      "microsoft.skype",
+      "microsoft.skypeapp",
+      "skype",
+      "skype business",
+      "skype for business",
+      "skype for desktop",
+      "skype for windows",
+      "webex"
+    ],
+    "name": "Jami",
+    "package": "flatpak:net.jami.Jami",
+    "match": "alternative",
+    "details": "New calling account required. Does not connect to Skype or Webex."
+  },
+  {
+    "aliases": [
+      "microsoft visual studio",
+      "visual studio",
+      "visual studio 2022",
+      "visual studio 2022 community",
+      "visual studio code for c++"
+    ],
+    "name": "Qt Creator",
+    "package": "qtcreator",
+    "match": "alternative",
+    "details": "C++ and Qt development. Windows-only workloads require separate tools."
+  },
+  {
+    "aliases": [
+      "posit rstudio",
+      "posit.rstudio",
+      "r studio",
+      "rstudio",
+      "rstudio desktop"
+    ],
+    "name": "RKWard",
+    "package": "rkward",
+    "match": "alternative",
+    "details": "An IDE for R."
+  },
+  {
+    "aliases": [
+      "microsoft office visio",
+      "staruml",
+      "visio",
+      "visual paradigm",
+      "visual paradigm community edition"
+    ],
+    "name": "draw.io",
+    "package": "flatpak:com.jgraph.drawio.desktop",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "balsamiq",
+      "balsamiq mockups",
+      "balsamiq wireframes"
+    ],
+    "name": "WireframeSketcher",
+    "package": "flatpak:com.wireframesketcher.WireframeSketcher",
+    "match": "alternative",
+    "details": "Check the publisher’s licensing terms."
+  },
+  {
+    "aliases": [
+      "universal usb installer",
+      "usb image tool",
+      "win32 disk imager",
+      "win32 disk imager version",
+      "win32diskimager"
+    ],
+    "name": "ISO Image Writer",
+    "package": "flatpak:org.kde.isoimagewriter",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "advanced renamer",
+      "bulk rename utility",
+      "rename master",
+      "renamer"
+    ],
+    "name": "KRename",
+    "package": "krename",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "hashcheck",
+      "hashcheck shell extension",
+      "hashmyfiles",
+      "hashtab",
+      "quickhash"
+    ],
+    "name": "GtkHash",
+    "package": "gtkhash",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "bluebeam revu",
+      "djvu reader",
+      "stdu viewer",
+      "windjview"
+    ],
+    "name": "Okular",
+    "package": "okular",
+    "match": "alternative",
+    "details": "For viewing and annotation. Advanced editing features differ."
+  },
+  {
+    "aliases": [
+      "analogdevices.ltspice",
+      "ltspice",
+      "ltspice xvii",
+      "multisim",
+      "ni multisim",
+      "proteus",
+      "proteus professional"
+    ],
+    "name": "Qucs-S",
+    "package": "flatpak:io.github.ra3xdh.qucs_s",
+    "match": "alternative",
+    "details": "Circuit simulation with a different library of models."
+  },
+  {
+    "aliases": [
+      "hard disk sentinel pro",
+      "hd sentinel",
+      "hd tune pro"
+    ],
+    "name": "GSmartControl",
+    "package": "gsmartcontrol",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "process monitor",
+      "procmon",
+      "windows task manager"
+    ],
+    "name": "System Monitor",
+    "package": "gnome-system-monitor",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "bluescreenview",
+      "event viewer",
+      "whocrashed",
+      "windows event viewer"
+    ],
+    "name": "Logs",
+    "package": "gnome-logs",
+    "match": "alternative",
+    "details": "For Debian logs only."
+  },
+  {
+    "aliases": [
+      "fastcopy",
+      "synctoy",
+      "teracopy"
+    ],
+    "name": "Grsync",
+    "package": "grsync",
+    "match": "alternative",
+    "details": "Review copy direction and destinations before a transfer."
+  },
+  {
+    "aliases": [
+      "geek uninstaller",
+      "iobit uninstaller",
+      "microsoft store",
+      "revo uninstaller",
+      "revo uninstaller pro"
+    ],
+    "name": "Software",
+    "package": "gnome-software",
+    "match": "alternative",
+    "details": "Manage Linux apps."
+  },
+  {
+    "aliases": [
+      "displayfusion",
+      "fences",
+      "microsoft powertoys",
+      "microsoft.powertoys",
+      "nexus dock",
+      "objectdock",
+      "powertoys",
+      "rainmeter",
+      "rocketdock",
+      "start11",
+      "tweakui",
+      "winaero tweaker"
+    ],
+    "name": "GNOME Tweaks",
+    "package": "gnome-tweaks",
+    "match": "alternative",
+    "details": "Customize the desktop. Features are different on GNOME."
+  },
+  {
+    "aliases": [
+      "easeus data recovery wizard",
+      "piriform recuva",
+      "recuva"
+    ],
+    "name": "TestDisk",
+    "package": "testdisk",
+    "match": "alternative",
+    "details": "Command-line file recovery. Nothing runs automatically."
+  },
+  {
+    "aliases": [
+      "autohotkey",
+      "autohotkey unicode",
+      "autohotkey.autohotkey"
+    ],
+    "name": "AutoKey",
+    "package": "autokey-gtk",
+    "match": "alternative",
+    "details": "For X11 sessions. Existing scripts need rewriting."
+  },
+  {
+    "aliases": [
+      "metapad"
+    ],
+    "name": "Text Editor",
+    "package": "gnome-text-editor",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "licecap",
+      "screentogif",
+      "screentogif.screentogif"
+    ],
+    "name": "Peek",
+    "package": "peek",
+    "match": "alternative",
+    "details": "Desktop capture depends on session support."
+  },
+  {
+    "aliases": [
+      "mavis beacon",
+      "mavis beacon teaches typing",
+      "mavis beacon typing",
+      "typing instructor",
+      "typing tutor",
+      "typingmaster"
+    ],
+    "name": "Klavaro",
+    "package": "klavaro",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "aim",
+      "aol instant messenger",
+      "icq",
+      "msn messenger",
+      "windows live messenger"
+    ],
+    "name": "Pidgin",
+    "package": "pidgin",
+    "match": "alternative",
+    "details": "For supported current messaging networks only."
+  },
+  {
+    "aliases": [
+      "apple quicktime",
+      "quicktime",
+      "quicktime player",
+      "realplayer",
+      "realplayer cloud",
+      "windows media player legacy"
+    ],
+    "name": "Celluloid",
+    "package": "celluloid",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft office project",
+      "project"
+    ],
+    "name": "Planner",
+    "package": "planner",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "ia writer",
+      "markdownpad",
+      "scrivener",
+      "ulysses"
+    ],
+    "name": "ghostwriter",
+    "package": "ghostwriter",
+    "match": "alternative",
+    "details": "Markdown editor. Import documents manually."
+  },
+  {
+    "aliases": [
+      "3ds max",
+      "adobe substance 3d designer",
+      "adobe substance 3d painter",
+      "foundry nuke",
+      "houdini",
+      "nuke",
+      "rhino 3d",
+      "rhinoceros",
+      "sidefx houdini",
+      "substance designer",
+      "substance painter"
+    ],
+    "name": "Blender",
+    "package": "blender",
+    "match": "alternative",
+    "details": "3D and compositing tools. Project formats may differ."
+  },
+  {
+    "aliases": [
+      "archicad",
+      "autodesk inventor",
+      "autodesk revit",
+      "bricscad",
+      "catia",
+      "microstation",
+      "ptc creo",
+      "revit",
+      "siemens nx",
+      "solid edge",
+      "varicad",
+      "vectorworks"
+    ],
+    "name": "FreeCAD",
+    "package": "freecad",
+    "match": "alternative",
+    "details": "Check whether your project format can be opened or exported."
+  },
+  {
+    "aliases": [
+      "corel cad",
+      "qcad"
+    ],
+    "name": "LibreCAD",
+    "package": "librecad",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "adobe photoshop cc",
+      "adobe photoshop cs6",
+      "affinity suite",
+      "paintshop pro",
+      "topaz photo ai"
+    ],
+    "name": "GIMP",
+    "package": "gimp",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "adobe illustrator cs6"
+    ],
+    "name": "Inkscape",
+    "package": "inkscape",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "adobe premiere cc",
+      "adobe premiere pro cc",
+      "after effects cc",
+      "premiere pro",
+      "windows live movie maker"
+    ],
+    "name": "Kdenlive",
+    "package": "kdenlive",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "cool edit pro",
+      "goldwave",
+      "sony sound forge",
+      "sound forge",
+      "sound forge pro",
+      "wavepad"
+    ],
+    "name": "Audacity",
+    "package": "audacity",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "igor pro",
+      "microsoft power bi",
+      "microsoft power bi desktop",
+      "minitab",
+      "power bi",
+      "power bi desktop",
+      "sigmaplot",
+      "tableau desktop",
+      "tableau public"
+    ],
+    "name": "LabPlot",
+    "package": "labplot",
+    "match": "alternative",
+    "details": "Local analysis and charts. Does not open proprietary dashboard projects."
+  },
+  {
+    "aliases": [
+      "eviews",
+      "sas",
+      "sas enterprise guide",
+      "stata",
+      "statistica"
+    ],
+    "name": "gretl",
+    "package": "gretl",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mathematica",
+      "wolfram mathematica",
+      "wolfram wolframalpha"
+    ],
+    "name": "wxMaxima",
+    "package": "wxmaxima",
+    "match": "alternative",
+    "details": "For symbolic mathematics."
+  },
+  {
+    "aliases": [
+      "delphi",
+      "embarcadero delphi",
+      "microsoft visual basic",
+      "visual basic"
+    ],
+    "name": "Lazarus",
+    "package": "lazarus",
+    "match": "alternative",
+    "details": "Object Pascal development. Windows projects need porting."
+  },
+  {
+    "aliases": [
+      "memtest64",
+      "techpowerup memtest64"
+    ],
+    "name": "memtester",
+    "package": "memtester",
+    "match": "alternative",
+    "details": "Command-line memory check."
+  },
+  {
+    "aliases": [
+      "furmark",
+      "furmark 2",
+      "occt",
+      "prime95"
+    ],
+    "name": "stress-ng",
+    "package": "stress-ng",
+    "match": "alternative",
+    "details": "Command-line stress tests. Not a matching benchmark."
+  },
+  {
+    "aliases": [
+      "defraggler",
+      "disk management",
+      "windows disk management"
+    ],
+    "name": "GNOME Disks",
+    "package": "gnome-disk-utility",
+    "match": "alternative",
+    "details": "View drive health and partitions. Does not defragment NTFS."
+  },
+  {
+    "aliases": [
+      "expressvpn",
+      "nord vpn",
+      "nordvpn",
+      "surfshark"
+    ],
+    "name": "Proton VPN",
+    "package": "flatpak:com.protonvpn.www",
+    "match": "alternative",
+    "details": "Different provider. Does not transfer your account or VPN configuration."
+  },
+  {
+    "aliases": [
+      "proton vpn",
+      "protonvpn"
+    ],
+    "name": "Proton VPN",
+    "package": "flatpak:com.protonvpn.www",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "syncthing tray",
+      "syncthingtray"
+    ],
+    "name": "Syncthing Tray",
+    "package": "flatpak:io.github.martchus.syncthingtray",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "sync trayzor",
+      "synctrayzor",
+      "synctrayzor.synctrayzor"
+    ],
+    "name": "Syncthing",
+    "package": "syncthing",
+    "match": "alternative",
+    "details": "The daemon has a web interface. Pair devices again."
+  },
+  {
+    "aliases": [
+      "qbittorrent enhanced",
+      "qbittorrent enhanced edition"
+    ],
+    "name": "qBittorrent",
+    "package": "qbittorrent",
+    "match": "alternative",
+    "details": "Debian supplies the standard edition."
+  },
+  {
+    "aliases": [
+      "microsoft visio viewer"
+    ],
+    "name": "Inkscape",
+    "package": "inkscape",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gnome disks"
+    ],
+    "name": "GNOME Disks",
+    "package": "gnome-disk-utility",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gparted"
+    ],
+    "name": "GParted",
+    "package": "gparted",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "bottles"
+    ],
+    "name": "Bottles",
+    "package": "flatpak:com.usebottles.bottles",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft hyper-v"
+    ],
+    "name": "GNOME Boxes",
+    "package": "gnome-boxes",
+    "match": "alternative",
+    "details": "For running virtual machines. Check disk compatibility."
+  },
+  {
+    "aliases": [
+      "mission center"
+    ],
+    "name": "Mission Center",
+    "package": "flatpak:io.missioncenter.MissionCenter",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "stacer",
+      "system explorer"
+    ],
+    "name": "Mission Center",
+    "package": "flatpak:io.missioncenter.MissionCenter",
+    "match": "alternative",
+    "details": "System resource monitor."
+  },
+  {
+    "aliases": [
+      "msi afterburner",
+      "rivatuner"
+    ],
+    "name": "MangoHud",
+    "package": "mangohud",
+    "match": "alternative",
+    "details": "Performance monitoring only. No overclocking."
+  },
+  {
+    "aliases": [
+      "umbrello"
+    ],
+    "name": "Umbrello",
+    "package": "flatpak:org.kde.umbrello",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "telegram messenger"
+    ],
+    "name": "Telegram Desktop",
+    "package": "flatpak:org.telegram.desktop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mozilla vpn",
+      "mozilla.vpn"
+    ],
+    "name": "Mozilla VPN",
+    "package": "flatpak:org.mozilla.vpn",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "realplayer 11"
+    ],
+    "name": "VLC",
+    "package": "vlc",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "triliumnext"
+    ],
+    "name": "Trilium Notes",
+    "package": "flatpak:org.triliumnotes.Trilium",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gnome boxes"
+    ],
+    "name": "Boxes",
+    "package": "flatpak:org.gnome.Boxes",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "wenlin"
+    ],
+    "name": "GoldenDict",
+    "package": "goldendict",
+    "match": "alternative",
+    "details": "Bring your own dictionaries."
+  },
+  {
+    "aliases": [
+      "obsproject.studio.flatpak"
+    ],
+    "name": "OBS Studio",
+    "package": "flatpak:com.obsproject.Studio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "proteus 8 professional"
+    ],
+    "name": "Qucs-S",
+    "package": "flatpak:io.github.ra3xdh.qucs_s",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "google chrome",
+      "google chrome stable",
+      "google chrome for business"
+    ],
+    "name": "Google Chrome",
+    "package": "flatpak:com.google.Chrome",
+    "match": "native",
+    "details": "The Google Chrome Linux client packaged for Flathub."
+  },
+  {
+    "aliases": [
+      "microsoft edge",
+      "microsoft edge stable"
+    ],
+    "name": "Microsoft Edge",
+    "package": "flatpak:com.microsoft.Edge",
+    "match": "native",
+    "details": "The Microsoft Edge Linux client packaged for Flathub."
+  },
+  {
+    "aliases": [
+      "chromium",
+      "chromium browser"
+    ],
+    "name": "Chromium",
+    "package": "chromium",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "opera gx",
+      "opera gx stable"
+    ],
+    "name": "Opera GX",
+    "package": "flatpak:com.opera.opera-gx",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "tor browser",
+      "tor browser bundle"
+    ],
+    "name": "Tor Browser Launcher",
+    "package": "flatpak:org.torproject.torbrowser-launcher",
+    "match": "alternative",
+    "details": "Downloads the browser on first launch."
+  },
+  {
+    "aliases": [
+      "safari",
+      "apple safari"
+    ],
+    "name": "GNOME Web",
+    "package": "epiphany-browser",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "falkon"
+    ],
+    "name": "Falkon",
+    "package": "falkon",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "qutebrowser"
+    ],
+    "name": "qutebrowser",
+    "package": "qutebrowser",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "viber",
+      "viber for windows"
+    ],
+    "name": "Viber",
+    "package": "flatpak:com.viber.Viber",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "wechat",
+      "weixin",
+      "wechat for windows"
+    ],
+    "name": "WeChat",
+    "package": "flatpak:com.tencent.WeChat",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "whatsapp",
+      "whatsapp desktop",
+      "whatsapp beta",
+      "5319275a.whatsappdesktop",
+      "whatsapp for windows"
+    ],
+    "name": "ZapZap",
+    "package": "flatpak:com.rtosta.zapzap",
+    "match": "alternative",
+    "details": "Community client for WhatsApp Web. Link your phone after setup."
+  },
+  {
+    "aliases": [
+      "messenger",
+      "facebook messenger",
+      "facebook.317180b0bb486"
+    ],
+    "name": "Caprine",
+    "package": "flatpak:com.sindresorhus.Caprine",
+    "match": "alternative",
+    "details": "Independent Messenger client. Sign in after setup."
+  },
+  {
+    "aliases": [
+      "ferdium"
+    ],
+    "name": "Ferdium",
+    "package": "flatpak:org.ferdium.Ferdium",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "franz",
+      "rambox"
+    ],
+    "name": "Ferdium",
+    "package": "flatpak:org.ferdium.Ferdium",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mattermost",
+      "mattermost desktop"
+    ],
+    "name": "Mattermost",
+    "package": "flatpak:com.mattermost.Desktop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "rocket.chat",
+      "rocket.chat desktop"
+    ],
+    "name": "Rocket.Chat",
+    "package": "flatpak:chat.rocket.RocketChat",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "zulip",
+      "zulip desktop"
+    ],
+    "name": "Zulip",
+    "package": "flatpak:org.zulip.Zulip",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "threema",
+      "threema desktop"
+    ],
+    "name": "Threema",
+    "package": "flatpak:ch.threema.threema-desktop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mailspring"
+    ],
+    "name": "Mailspring",
+    "package": "flatpak:com.getmailspring.Mailspring",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "tutanota",
+      "tutanota desktop",
+      "tuta mail"
+    ],
+    "name": "Tuta Mail",
+    "package": "flatpak:com.tutanota.Tutanota",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "proton mail bridge",
+      "protonmail bridge"
+    ],
+    "name": "Proton Mail Bridge",
+    "package": "flatpak:ch.protonmail.protonmail-bridge",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft outlook",
+      "microsoft outlook (new)",
+      "microsoft.outlookforwindows",
+      "outlook (new)",
+      "outlook for windows",
+      "microsoft.windowscommunicationsapps",
+      "windows live mail",
+      "em client",
+      "mailbird"
+    ],
+    "name": "Thunderbird",
+    "package": "thunderbird",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "windows mail",
+      "mail for windows"
+    ],
+    "name": "Geary",
+    "package": "geary",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mail and calendar",
+      "windows calendar"
+    ],
+    "name": "Evolution",
+    "package": "evolution",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "hexchat"
+    ],
+    "name": "HexChat",
+    "package": "hexchat",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "quassel irc",
+      "quassel"
+    ],
+    "name": "Quassel IRC",
+    "package": "quassel",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mirc"
+    ],
+    "name": "Quassel IRC",
+    "package": "quassel",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "nicotine+",
+      "nicotine plus"
+    ],
+    "name": "Nicotine+",
+    "package": "nicotine",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "soulseekqt",
+      "soulseek"
+    ],
+    "name": "Nicotine+",
+    "package": "nicotine",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "emule"
+    ],
+    "name": "aMule",
+    "package": "amule",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "aria2"
+    ],
+    "name": "aria2",
+    "package": "aria2",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "uget"
+    ],
+    "name": "uGet",
+    "package": "uget",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "internet download manager",
+      "idm",
+      "eagleget"
+    ],
+    "name": "JDownloader",
+    "package": "flatpak:org.jdownloader.JDownloader",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "free torrent download"
+    ],
+    "name": "Fragments",
+    "package": "fragments",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "vuze",
+      "azureus",
+      "bitcomet",
+      "bitlord",
+      "biglybt"
+    ],
+    "name": "qBittorrent",
+    "package": "qbittorrent",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "yt-dlp"
+    ],
+    "name": "yt-dlp",
+    "package": "yt-dlp",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "freetube"
+    ],
+    "name": "FreeTube",
+    "package": "flatpak:io.freetubeapp.FreeTube",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "4k video downloader",
+      "4k video downloader+",
+      "clipgrab"
+    ],
+    "name": "Video Downloader",
+    "package": "flatpak:com.github.unrud.VideoDownloader",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "dropbox",
+      "dropbox desktop",
+      "dropboxinc.dropbox"
+    ],
+    "name": "Dropbox",
+    "package": "flatpak:com.dropbox.Client",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "nextcloud",
+      "nextcloud desktop",
+      "nextcloud client",
+      "nextcloud desktop client"
+    ],
+    "name": "Nextcloud",
+    "package": "nextcloud-desktop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "owncloud",
+      "owncloud client",
+      "owncloud desktop client"
+    ],
+    "name": "ownCloud",
+    "package": "owncloud-client",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "seafile",
+      "seafile client",
+      "seafile desktop client"
+    ],
+    "name": "Seafile",
+    "package": "flatpak:com.seafile.Client",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "synology drive client",
+      "synology drive"
+    ],
+    "name": "Synology Drive Client",
+    "package": "flatpak:com.synology.SynologyDrive",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "synology assistant"
+    ],
+    "name": "Synology Assistant",
+    "package": "flatpak:com.synology.SynologyAssistant",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "google drive",
+      "google drive for desktop",
+      "google backup and sync",
+      "backup and sync from google"
+    ],
+    "name": "rclone",
+    "package": "rclone",
+    "match": "alternative",
+    "details": "Command-line sync tool. Remote accounts need separate setup."
+  },
+  {
+    "aliases": [
+      "microsoft onedrive",
+      "onedrive",
+      "microsoft onedrivesync",
+      "microsoft.onedrivesync"
+    ],
+    "name": "OneDrive client",
+    "package": "onedrive",
+    "match": "alternative",
+    "details": "A command-line client. Sign in and choose folders separately."
+  },
+  {
+    "aliases": [
+      "kde connect",
+      "kdeev.kdeconnect"
+    ],
+    "name": "KDE Connect",
+    "package": "kdeconnect",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft.yourphone",
+      "phone link",
+      "your phone",
+      "intel unison",
+      "link to windows",
+      "airdroid",
+      "pushbullet"
+    ],
+    "name": "KDE Connect",
+    "package": "kdeconnect",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "rustdesk"
+    ],
+    "name": "RustDesk",
+    "package": "flatpak:com.rustdesk.RustDesk",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "anydesk"
+    ],
+    "name": "AnyDesk",
+    "package": "flatpak:com.anydesk.Anydesk",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "remote desktop connection",
+      "microsoft remote desktop",
+      "microsoft.remotedesktop",
+      "microsoft corporation.remote desktop",
+      "windows app",
+      "realvnc viewer",
+      "vnc viewer",
+      "tightvnc",
+      "tightvnc viewer",
+      "ultravnc",
+      "ultravnc viewer",
+      "splashtop business",
+      "mremoteng",
+      "mobaxterm",
+      "mobaxterm personal edition"
+    ],
+    "name": "Remmina",
+    "package": "remmina",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "tigervnc",
+      "tigervnc viewer"
+    ],
+    "name": "TigerVNC Viewer",
+    "package": "tigervnc-viewer",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "todoist",
+      "doist.todoist"
+    ],
+    "name": "Todoist",
+    "package": "flatpak:com.todoist.Todoist",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "ticktick"
+    ],
+    "name": "TickTick",
+    "package": "flatpak:com.ticktick.TickTick",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "logseq"
+    ],
+    "name": "Logseq",
+    "package": "flatpak:com.logseq.Logseq",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "zettlr"
+    ],
+    "name": "Zettlr",
+    "package": "flatpak:com.zettlr.Zettlr",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "typora"
+    ],
+    "name": "Typora",
+    "package": "flatpak:io.typora.Typora",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "draw.io",
+      "draw.io desktop",
+      "diagrams.net",
+      "drawio"
+    ],
+    "name": "draw.io",
+    "package": "flatpak:com.jgraph.drawio.desktop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "marktext",
+      "mark text"
+    ],
+    "name": "MarkText",
+    "package": "flatpak:com.github.marktext.marktext",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "naps2",
+      "not another pdf scanner 2"
+    ],
+    "name": "NAPS2",
+    "package": "flatpak:com.naps2.Naps2",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "notion",
+      "notion calendar",
+      "onenote for windows 10",
+      "microsoft.office.onenote",
+      "notability",
+      "goodnotes",
+      "bear"
+    ],
+    "name": "Joplin",
+    "package": "flatpak:net.cozic.joplin_desktop",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft to do",
+      "microsoft.todos",
+      "wunderlist"
+    ],
+    "name": "Todoist",
+    "package": "flatpak:com.todoist.Todoist",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft word",
+      "wordpad",
+      "microsoft works",
+      "wps writer"
+    ],
+    "name": "LibreOffice Writer",
+    "package": "libreoffice-writer",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft excel",
+      "wps spreadsheets"
+    ],
+    "name": "LibreOffice Calc",
+    "package": "libreoffice-calc",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft powerpoint",
+      "wps presentation"
+    ],
+    "name": "LibreOffice Impress",
+    "package": "libreoffice-impress",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft access"
+    ],
+    "name": "LibreOffice Base",
+    "package": "libreoffice-base",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "wps office",
+      "kingsoft office",
+      "microsoft.microsoftofficehub",
+      "microsoft 365 copilot",
+      "office",
+      "softmaker office",
+      "openoffice",
+      "apache openoffice",
+      "openoffice.org",
+      "microsoft 365 apps for enterprise",
+      "microsoft 365 apps for business",
+      "microsoft office professional plus",
+      "microsoft office home and student",
+      "microsoft office home and business"
+    ],
+    "name": "LibreOffice",
+    "package": "libreoffice",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft project",
+      "microsoft project professional",
+      "microsoft project standard"
+    ],
+    "name": "Planner",
+    "package": "planner",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "xournal++",
+      "xournalpp"
+    ],
+    "name": "Xournal++",
+    "package": "xournalpp",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "onenote",
+      "microsoft whiteboard",
+      "microsoft.whiteboard",
+      "windows ink workspace",
+      "drawboard pdf"
+    ],
+    "name": "Xournal++",
+    "package": "xournalpp",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "okular",
+      "kdeev.okular"
+    ],
+    "name": "Okular",
+    "package": "okular",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "pdf-xchange editor",
+      "pdf-xchange viewer",
+      "nitro pdf pro",
+      "nitro pro",
+      "adobe acrobat reader dc",
+      "adobe reader",
+      "adobe acrobat pro",
+      "adobe acrobat pro dc",
+      "foxit pdf editor"
+    ],
+    "name": "Okular",
+    "package": "okular",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "pdf arranger",
+      "pdfarranger"
+    ],
+    "name": "PDF Arranger",
+    "package": "pdfarranger",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "pdfsam basic",
+      "pdfsam",
+      "pdf24 creator",
+      "pdfcreator",
+      "cutepdf writer",
+      "bullzip pdf printer",
+      "ilovepdf"
+    ],
+    "name": "PDF Arranger",
+    "package": "pdfarranger",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "sumatra pdf",
+      "adobe acrobat (64-bit)"
+    ],
+    "name": "Document Viewer",
+    "package": "evince",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "kindle",
+      "amazon kindle",
+      "kindle for pc",
+      "kobo desktop",
+      "adobe digital editions"
+    ],
+    "name": "Foliate",
+    "package": "foliate",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "fbreader"
+    ],
+    "name": "FBReader",
+    "package": "fbreader",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "zathura"
+    ],
+    "name": "Zathura",
+    "package": "zathura",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "texstudio"
+    ],
+    "name": "TeXstudio",
+    "package": "texstudio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "texmaker"
+    ],
+    "name": "Texmaker",
+    "package": "texmaker",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "miktex",
+      "basic miktex"
+    ],
+    "name": "TeX Live",
+    "package": "texlive",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "lyx"
+    ],
+    "name": "LyX",
+    "package": "lyx",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "jabref"
+    ],
+    "name": "JabRef",
+    "package": "jabref",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gnucash"
+    ],
+    "name": "GnuCash",
+    "package": "gnucash",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "quicken",
+      "quickbooks",
+      "quickbooks desktop",
+      "microsoft money"
+    ],
+    "name": "GnuCash",
+    "package": "gnucash",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "homebank"
+    ],
+    "name": "HomeBank",
+    "package": "homebank",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "kmymoney"
+    ],
+    "name": "KMyMoney",
+    "package": "kmymoney",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "lastpass",
+      "lastpass for windows",
+      "dashlane",
+      "enpass",
+      "roboform",
+      "1password",
+      "1password for windows"
+    ],
+    "name": "KeePassXC",
+    "package": "keepassxc",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft.calendar",
+      "windows live calendar"
+    ],
+    "name": "Calendar",
+    "package": "gnome-calendar",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft.windowsalarms",
+      "alarms & clock",
+      "windows clock"
+    ],
+    "name": "Clocks",
+    "package": "gnome-clocks",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft.windowscalculator",
+      "windows calculator",
+      "calculator"
+    ],
+    "name": "Calculator",
+    "package": "gnome-calculator",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft.windowsnotepad",
+      "notepad",
+      "windows notepad"
+    ],
+    "name": "Text Editor",
+    "package": "gnome-text-editor",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft.bingweather",
+      "msn weather"
+    ],
+    "name": "Weather",
+    "package": "gnome-weather",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft.windowsmaps",
+      "windows maps"
+    ],
+    "name": "Maps",
+    "package": "gnome-maps",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "character map"
+    ],
+    "name": "Characters",
+    "package": "gnome-characters",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft.people"
+    ],
+    "name": "Contacts",
+    "package": "gnome-contacts",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft.windowssoundrecorder",
+      "windows voice recorder"
+    ],
+    "name": "Sound Recorder",
+    "package": "gnome-sound-recorder",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft.windowscamera",
+      "windows camera"
+    ],
+    "name": "Camera",
+    "package": "gnome-snapshot",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "windows scan",
+      "readdle scanner",
+      "epson scan",
+      "epson scan 2",
+      "canon ij scan utility",
+      "hp scan",
+      "hp smart"
+    ],
+    "name": "Document Scanner",
+    "package": "simple-scan",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "google earth",
+      "google earth pro"
+    ],
+    "name": "Google Earth Pro",
+    "package": "flatpak:com.google.EarthPro",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "marble"
+    ],
+    "name": "Marble",
+    "package": "marble",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "stellarium"
+    ],
+    "name": "Stellarium",
+    "package": "stellarium",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "geogebra",
+      "geogebra classic"
+    ],
+    "name": "GeoGebra",
+    "package": "geogebra",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gcompris"
+    ],
+    "name": "GCompris",
+    "package": "gcompris-qt",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "tux paint",
+      "tuxpaint"
+    ],
+    "name": "Tux Paint",
+    "package": "tuxpaint",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "tux of math command",
+      "tux math"
+    ],
+    "name": "Tux Math",
+    "package": "tuxmath",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "supertuxkart"
+    ],
+    "name": "SuperTuxKart",
+    "package": "supertuxkart",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "openttd"
+    ],
+    "name": "OpenTTD",
+    "package": "openttd",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "battle for wesnoth",
+      "the battle for wesnoth"
+    ],
+    "name": "Battle for Wesnoth",
+    "package": "wesnoth",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "0 a.d.",
+      "0ad"
+    ],
+    "name": "0 A.D.",
+    "package": "0ad",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "freeciv"
+    ],
+    "name": "Freeciv",
+    "package": "freeciv-client-gtk3",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "warzone 2100"
+    ],
+    "name": "Warzone 2100",
+    "package": "warzone2100",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "bitwig studio"
+    ],
+    "name": "Bitwig Studio",
+    "package": "flatpak:com.bitwig.BitwigStudio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "ardour"
+    ],
+    "name": "Ardour",
+    "package": "ardour",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "ableton live",
+      "ableton live lite",
+      "ableton live suite",
+      "ableton live standard",
+      "pro tools",
+      "avid pro tools",
+      "steinberg cubase",
+      "cubase",
+      "presonus studio one",
+      "studio one",
+      "cakewalk by bandlab",
+      "adobe audition",
+      "adobe audition cc",
+      "reaper",
+      "ableton live 12 lite",
+      "ableton live 12 suite",
+      "ableton live 12 standard",
+      "ableton live 11 suite"
+    ],
+    "name": "Ardour",
+    "package": "ardour",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "guitar rig",
+      "native instruments guitar rig"
+    ],
+    "name": "Guitarix",
+    "package": "guitarix",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "tuxguitar"
+    ],
+    "name": "TuxGuitar",
+    "package": "tuxguitar",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "guitar pro"
+    ],
+    "name": "TuxGuitar",
+    "package": "tuxguitar",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "cakewalk",
+      "finale"
+    ],
+    "name": "Rosegarden",
+    "package": "rosegarden",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "hydrogen"
+    ],
+    "name": "Hydrogen",
+    "package": "hydrogen",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mixxx"
+    ],
+    "name": "Mixxx",
+    "package": "mixxx",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "virtualdj",
+      "virtualdj home",
+      "serato dj pro",
+      "serato dj lite",
+      "rekordbox",
+      "traktor pro",
+      "djay pro"
+    ],
+    "name": "Mixxx",
+    "package": "mixxx",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "equalizer apo",
+      "peace equalizer",
+      "fxsound",
+      "voicemeeter",
+      "voicemeeter banana",
+      "voicemeeter potato",
+      "steelseries sonar"
+    ],
+    "name": "Easy Effects",
+    "package": "easyeffects",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "musicbrainz picard",
+      "picard"
+    ],
+    "name": "MusicBrainz Picard",
+    "package": "picard",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mp3tag",
+      "tagscanner"
+    ],
+    "name": "EasyTAG",
+    "package": "easytag",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "kid3"
+    ],
+    "name": "Kid3",
+    "package": "kid3",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "fre:ac",
+      "freac"
+    ],
+    "name": "fre:ac",
+    "package": "flatpak:org.freac.freac",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "freemake audio converter",
+      "switch sound file converter"
+    ],
+    "name": "SoundConverter",
+    "package": "soundconverter",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "exact audio copy",
+      "dbpoweramp cd ripper"
+    ],
+    "name": "Asunder",
+    "package": "asunder",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "clementine"
+    ],
+    "name": "Clementine",
+    "package": "clementine",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "strawberry",
+      "strawberry music player"
+    ],
+    "name": "Strawberry",
+    "package": "strawberry",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "cmus"
+    ],
+    "name": "cmus",
+    "package": "cmus",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "elisa",
+      "elisa music player"
+    ],
+    "name": "Elisa",
+    "package": "elisa",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "aimp",
+      "groove music",
+      "microsoft.zunemusic",
+      "media player",
+      "appleinc.itunes",
+      "appleinc.applemusic"
+    ],
+    "name": "Rhythmbox",
+    "package": "rhythmbox",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "deezer",
+      "deezer desktop"
+    ],
+    "name": "Deezer",
+    "package": "flatpak:dev.aunetx.deezer",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "spotube"
+    ],
+    "name": "Spotube",
+    "package": "flatpak:com.github.KRTirtho.Spotube",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "plex",
+      "plex for windows",
+      "plex desktop"
+    ],
+    "name": "Plex",
+    "package": "flatpak:tv.plex.PlexDesktop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "plex htpc"
+    ],
+    "name": "Plex HTPC",
+    "package": "flatpak:tv.plex.PlexHTPC",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "jellyfin desktop",
+      "jellyfin media player"
+    ],
+    "name": "Jellyfin Desktop",
+    "package": "flatpak:org.jellyfin.JellyfinDesktop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "stremio"
+    ],
+    "name": "Stremio",
+    "package": "flatpak:com.stremio.Stremio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "smplayer"
+    ],
+    "name": "SMPlayer",
+    "package": "smplayer",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mpv.net",
+      "mpvnet"
+    ],
+    "name": "Celluloid",
+    "package": "celluloid",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "kmplayer",
+      "the kmplayer",
+      "gom player",
+      "gomplayer",
+      "mpc-be",
+      "media player classic",
+      "media player classic - home cinema",
+      "cyberlink powerdvd",
+      "movies & tv",
+      "microsoft.zunevideo"
+    ],
+    "name": "VLC",
+    "package": "vlc",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "vlc",
+      "videolan.vlc",
+      "videolan.vlcmedia player",
+      "videolan.vlcmediaplayer"
+    ],
+    "name": "VLC",
+    "package": "vlc",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "ffmpeg"
+    ],
+    "name": "FFmpeg",
+    "package": "ffmpeg",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "freemake video converter",
+      "format factory",
+      "formatfactory",
+      "adobe media encoder",
+      "adobe media encoder cc",
+      "any video converter",
+      "shutter encoder"
+    ],
+    "name": "HandBrake",
+    "package": "handbrake",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "davinci resolve",
+      "davinci resolve studio",
+      "blackmagic design davinci resolve",
+      "wondershare filmora",
+      "filmora",
+      "vegas pro",
+      "sony vegas pro",
+      "cyberlink powerdirector",
+      "capcut",
+      "clipchamp",
+      "clipchamp.clipchamp",
+      "camtasia",
+      "techsmith camtasia"
+    ],
+    "name": "Kdenlive",
+    "package": "kdenlive",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "windows movie maker",
+      "movie maker",
+      "movavi video editor",
+      "vsdc free video editor"
+    ],
+    "name": "Shotcut",
+    "package": "shotcut",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "adobe premiere elements"
+    ],
+    "name": "OpenShot",
+    "package": "openshot-qt",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "streamlabs",
+      "streamlabs desktop",
+      "streamlabs obs",
+      "xsplit broadcaster",
+      "bandicam",
+      "action!",
+      "nvidia broadcast"
+    ],
+    "name": "OBS Studio",
+    "package": "obs-studio",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "vokoscreenng"
+    ],
+    "name": "vokoscreenNG",
+    "package": "vokoscreen-ng",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "screenrec",
+      "screencast-o-matic"
+    ],
+    "name": "Kooha",
+    "package": "kooha",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "aegisub"
+    ],
+    "name": "Aegisub",
+    "package": "aegisub",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "subtitle edit",
+      "subtitle workshop"
+    ],
+    "name": "Subtitle Editor",
+    "package": "subtitleeditor",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mediainfo",
+      "mediainfo gui"
+    ],
+    "name": "MediaInfo",
+    "package": "mediainfo-gui",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "imagemagick",
+      "imagemagick q16-hdri"
+    ],
+    "name": "ImageMagick",
+    "package": "imagemagick",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "graphicsmagick"
+    ],
+    "name": "GraphicsMagick",
+    "package": "graphicsmagick",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "hugin"
+    ],
+    "name": "Hugin",
+    "package": "hugin",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft image composite editor",
+      "ptgui"
+    ],
+    "name": "Hugin",
+    "package": "hugin",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "irfanview",
+      "faststone image viewer",
+      "faststone maxview",
+      "imageglass",
+      "honeyview",
+      "nomacs image lounge"
+    ],
+    "name": "gThumb",
+    "package": "gthumb",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "picasa",
+      "windows photo gallery",
+      "microsoft.photos",
+      "windows photos",
+      "photos",
+      "acdsee photo studio"
+    ],
+    "name": "Shotwell",
+    "package": "shotwell",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gwenview"
+    ],
+    "name": "Gwenview",
+    "package": "gwenview",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "affinity photo",
+      "affinity photo 2",
+      "adobe photoshop elements",
+      "corel paintshop pro",
+      "photoscape",
+      "photoscape x",
+      "photoshop express"
+    ],
+    "name": "GIMP",
+    "package": "gimp",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "affinity designer",
+      "affinity designer 2",
+      "adobe illustrator cc",
+      "coreldraw",
+      "corel designer",
+      "silhouette studio",
+      "cricut design space"
+    ],
+    "name": "Inkscape",
+    "package": "inkscape",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "adobe indesign",
+      "adobe indesign cc",
+      "affinity publisher",
+      "affinity publisher 2"
+    ],
+    "name": "Scribus",
+    "package": "scribus",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "clip studio paint",
+      "painttool sai",
+      "medibang paint pro",
+      "autodesk sketchbook",
+      "sketchbook",
+      "corel painter"
+    ],
+    "name": "Krita",
+    "package": "krita",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mypaint"
+    ],
+    "name": "MyPaint",
+    "package": "mypaint",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "paint",
+      "microsoft paint",
+      "microsoft.paint",
+      "microsoft.mspaint",
+      "paint 3d"
+    ],
+    "name": "KolourPaint",
+    "package": "kolourpaint",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "pencil2d",
+      "pencil2d animation"
+    ],
+    "name": "Pencil2D",
+    "package": "pencil2d",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "synfig studio",
+      "synfigstudio"
+    ],
+    "name": "Synfig Studio",
+    "package": "flatpak:org.synfig.SynfigStudio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "adobe animate",
+      "adobe animate cc",
+      "adobe flash professional"
+    ],
+    "name": "Synfig Studio",
+    "package": "flatpak:org.synfig.SynfigStudio",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "aseprite",
+      "pixelorama"
+    ],
+    "name": "LibreSprite",
+    "package": "flatpak:com.github.libresprite.LibreSprite",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "autodesk maya",
+      "autodesk 3ds max",
+      "maxon cinema 4d",
+      "cinema 4d",
+      "zbrush",
+      "adobe after effects",
+      "adobe after effects cc",
+      "sketchup",
+      "sketchup pro"
+    ],
+    "name": "Blender",
+    "package": "blender",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "autodesk fusion",
+      "autodesk fusion 360",
+      "fusion 360",
+      "solidworks",
+      "autodesk inventor professional",
+      "onshape"
+    ],
+    "name": "FreeCAD",
+    "package": "freecad",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "librecad"
+    ],
+    "name": "LibreCAD",
+    "package": "librecad",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "autodesk autocad",
+      "autocad",
+      "autodesk autocad lt",
+      "autocad lt",
+      "draftsight"
+    ],
+    "name": "LibreCAD",
+    "package": "librecad",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "meshlab"
+    ],
+    "name": "MeshLab",
+    "package": "meshlab",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "bambu studio",
+      "bambustudio"
+    ],
+    "name": "Bambu Studio",
+    "package": "flatpak:com.bambulab.BambuStudio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "orcaslicer",
+      "orca slicer"
+    ],
+    "name": "OrcaSlicer",
+    "package": "flatpak:com.orcaslicer.OrcaSlicer",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "prusaslicer",
+      "prusa slicer"
+    ],
+    "name": "PrusaSlicer",
+    "package": "flatpak:com.prusa3d.PrusaSlicer",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "cura",
+      "ultimaker cura"
+    ],
+    "name": "UltiMaker Cura",
+    "package": "flatpak:com.ultimaker.cura",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "autodesk eagle",
+      "eagle",
+      "altium designer"
+    ],
+    "name": "KiCad",
+    "package": "kicad",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "tiled",
+      "tiled map editor"
+    ],
+    "name": "Tiled",
+    "package": "flatpak:org.mapeditor.Tiled",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "dia",
+      "dia diagram editor"
+    ],
+    "name": "Dia",
+    "package": "dia",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "lucidchart"
+    ],
+    "name": "Dia",
+    "package": "dia",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "flameshot"
+    ],
+    "name": "Flameshot",
+    "package": "flameshot",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "sharex",
+      "greenshot",
+      "snagit",
+      "techsmith snagit",
+      "lightshot",
+      "snipping tool",
+      "microsoft.screensketch",
+      "snip & sketch",
+      "picpick",
+      "faststone capture"
+    ],
+    "name": "Flameshot",
+    "package": "flameshot",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "dolphin emulator",
+      "dolphin-emu"
+    ],
+    "name": "Dolphin Emulator",
+    "package": "flatpak:org.DolphinEmu.dolphin-emu",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "rpcs3"
+    ],
+    "name": "RPCS3",
+    "package": "flatpak:net.rpcs3.RPCS3",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mgba"
+    ],
+    "name": "mGBA",
+    "package": "flatpak:io.mgba.mGBA",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "snes9x"
+    ],
+    "name": "Snes9x",
+    "package": "flatpak:com.snes9x.Snes9x",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "bsnes"
+    ],
+    "name": "bsnes",
+    "package": "flatpak:dev.bsnes.bsnes",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "moonlight",
+      "moonlight game streaming"
+    ],
+    "name": "Moonlight",
+    "package": "flatpak:com.moonlight_stream.Moonlight",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "itch",
+      "itch.io"
+    ],
+    "name": "itch",
+    "package": "flatpak:io.itch.itch",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "godot",
+      "godot engine"
+    ],
+    "name": "Godot",
+    "package": "flatpak:org.godotengine.Godot",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "unity hub"
+    ],
+    "name": "Unity Hub",
+    "package": "flatpak:com.unity.UnityHub",
+    "match": "native",
+    "details": "Sign in to download a supported editor and activate your licence."
+  },
+  {
+    "aliases": [
+      "ludusavi"
+    ],
+    "name": "Ludusavi",
+    "package": "flatpak:com.github.mtkennerly.ludusavi",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "launchbox",
+      "playnite",
+      "emulationstation"
+    ],
+    "name": "RetroDECK",
+    "package": "flatpak:net.retrodeck.retrodeck",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "lutris"
+    ],
+    "name": "Lutris",
+    "package": "flatpak:net.lutris.Lutris",
+    "match": "native",
+    "details": "A game manager. Some games and anti-cheat systems are incompatible."
+  },
+  {
+    "aliases": [
+      "rockstar games launcher",
+      "ea desktop",
+      "electronic arts",
+      "amazon games",
+      "ubisoft connect pc"
+    ],
+    "name": "Lutris",
+    "package": "flatpak:net.lutris.Lutris",
+    "match": "alternative",
+    "details": "A game manager. Some games and anti-cheat systems are incompatible."
+  },
+  {
+    "aliases": [
+      "multimc",
+      "atlauncher",
+      "curseforge",
+      "modrinth app",
+      "microsoft.4297127d64ec6",
+      "minecraft launcher for windows",
+      "minecraft: java edition"
+    ],
+    "name": "Prism Launcher",
+    "package": "flatpak:org.prismlauncher.PrismLauncher",
+    "match": "alternative",
+    "details": "For Minecraft Java Edition. Requires a licensed account."
+  },
+  {
+    "aliases": [
+      "bloxstrap",
+      "fishstrap",
+      "robloxcorporation.roblox"
+    ],
+    "name": "Sober",
+    "package": "flatpak:org.vinegarhq.Sober",
+    "match": "alternative",
+    "details": "Community runtime for Roblox Player. Compatibility depends on your graphics hardware."
+  },
+  {
+    "aliases": [
+      "epic games",
+      "gog galaxy client",
+      "epic games launcher"
+    ],
+    "name": "Heroic Games Launcher",
+    "package": "flatpak:com.heroicgameslauncher.hgl",
+    "match": "alternative",
+    "details": "Connect your store accounts. Game support varies."
+  },
+  {
+    "aliases": [
+      "dosbox-x",
+      "dosbox staging"
+    ],
+    "name": "DOSBox",
+    "package": "dosbox",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mame"
+    ],
+    "name": "MAME",
+    "package": "mame",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "visualboyadvance",
+      "project64",
+      "zsnes",
+      "desmume"
+    ],
+    "name": "RetroArch",
+    "package": "retroarch",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "intellij idea community edition",
+      "jetbrains intellij idea community edition",
+      "intellij idea community"
+    ],
+    "name": "IntelliJ IDEA Community",
+    "package": "flatpak:com.jetbrains.IntelliJ-IDEA-Community",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "intellij idea",
+      "jetbrains intellij idea",
+      "intellij idea ultimate",
+      "intellij idea ultimate edition"
+    ],
+    "name": "IntelliJ IDEA",
+    "package": "flatpak:com.jetbrains.IntelliJ-IDEA-Ultimate",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "pycharm community edition",
+      "pycharm community",
+      "jetbrains pycharm community edition"
+    ],
+    "name": "PyCharm Community",
+    "package": "flatpak:com.jetbrains.PyCharm-Community",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "pycharm professional",
+      "pycharm",
+      "jetbrains pycharm"
+    ],
+    "name": "PyCharm",
+    "package": "flatpak:com.jetbrains.PyCharm-Professional",
+    "match": "native",
+    "details": "Some features require a paid subscription."
+  },
+  {
+    "aliases": [
+      "clion",
+      "jetbrains clion"
+    ],
+    "name": "CLion",
+    "package": "flatpak:com.jetbrains.CLion",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "goland",
+      "jetbrains goland"
+    ],
+    "name": "GoLand",
+    "package": "flatpak:com.jetbrains.GoLand",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "datagrip",
+      "jetbrains datagrip"
+    ],
+    "name": "DataGrip",
+    "package": "flatpak:com.jetbrains.DataGrip",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "phpstorm",
+      "jetbrains phpstorm"
+    ],
+    "name": "PhpStorm",
+    "package": "flatpak:com.jetbrains.PhpStorm",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "rider",
+      "jetbrains rider"
+    ],
+    "name": "Rider",
+    "package": "flatpak:com.jetbrains.Rider",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "rubymine",
+      "jetbrains rubymine"
+    ],
+    "name": "RubyMine",
+    "package": "flatpak:com.jetbrains.RubyMine",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "rustrover",
+      "jetbrains rustrover"
+    ],
+    "name": "RustRover",
+    "package": "flatpak:com.jetbrains.RustRover",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "webstorm",
+      "jetbrains webstorm"
+    ],
+    "name": "WebStorm",
+    "package": "flatpak:com.jetbrains.WebStorm",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "android studio",
+      "google android studio"
+    ],
+    "name": "Android Studio",
+    "package": "flatpak:com.google.AndroidStudio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "sublime text",
+      "sublime text build"
+    ],
+    "name": "Sublime Text",
+    "package": "flatpak:com.sublimehq.SublimeText",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "sublime merge",
+      "sublime merge build"
+    ],
+    "name": "Sublime Merge",
+    "package": "flatpak:com.sublimemerge.App",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "vscodium",
+      "vscodium (user)",
+      "vscodium (system)"
+    ],
+    "name": "VSCodium",
+    "package": "flatpak:com.vscodium.codium",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "visual studio community",
+      "microsoft visual studio community",
+      "visual studio professional",
+      "microsoft visual studio professional",
+      "visual studio enterprise",
+      "atom",
+      "brackets"
+    ],
+    "name": "Visual Studio Code",
+    "package": "flatpak:com.visualstudio.code",
+    "match": "alternative",
+    "details": "The Flathub build uses a sandbox. Some development tools may need configuration."
+  },
+  {
+    "aliases": [
+      "gitkraken",
+      "gitkraken desktop",
+      "gitkraken git gui"
+    ],
+    "name": "GitKraken",
+    "package": "flatpak:com.axosoft.GitKraken",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gitbutler"
+    ],
+    "name": "GitButler",
+    "package": "flatpak:com.gitbutler.gitbutler",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "postman"
+    ],
+    "name": "Postman",
+    "package": "flatpak:com.getpostman.Postman",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "insomnia",
+      "insomnia core"
+    ],
+    "name": "Insomnia",
+    "package": "flatpak:rest.insomnia.Insomnia",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "bruno"
+    ],
+    "name": "Bruno",
+    "package": "flatpak:com.usebruno.Bruno",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "dbeaver",
+      "dbeaver community",
+      "dbeaver community edition"
+    ],
+    "name": "DBeaver Community",
+    "package": "flatpak:io.dbeaver.DBeaverCommunity",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mysql workbench",
+      "mysql workbench ce",
+      "heidisql",
+      "microsoft sql server management studio",
+      "sql server management studio",
+      "dbforge studio for mysql",
+      "oracle sql developer",
+      "navicat premium"
+    ],
+    "name": "DBeaver Community",
+    "package": "flatpak:io.dbeaver.DBeaverCommunity",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mongodb compass",
+      "mongodb compass community"
+    ],
+    "name": "MongoDB Compass",
+    "package": "flatpak:com.mongodb.Compass",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "beekeeper studio"
+    ],
+    "name": "Beekeeper Studio",
+    "package": "flatpak:io.beekeeperstudio.Studio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft azure storage explorer",
+      "azure storage explorer"
+    ],
+    "name": "Azure Storage Explorer",
+    "package": "flatpak:com.microsoft.AzureStorageExplorer",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "arduino ide",
+      "arduino"
+    ],
+    "name": "Arduino IDE",
+    "package": "flatpak:cc.arduino.IDE2",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "podman desktop"
+    ],
+    "name": "Podman Desktop",
+    "package": "flatpak:io.podman_desktop.PodmanDesktop",
+    "match": "native",
+    "details": "Manage local containers. Existing Docker images are not imported."
+  },
+  {
+    "aliases": [
+      "docker desktop"
+    ],
+    "name": "Podman Desktop",
+    "package": "flatpak:io.podman_desktop.PodmanDesktop",
+    "match": "alternative",
+    "details": "Manage local containers. Existing Docker images are not imported."
+  },
+  {
+    "aliases": [
+      "wezterm"
+    ],
+    "name": "WezTerm",
+    "package": "flatpak:org.wezfurlong.wezterm",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "windows terminal",
+      "microsoft.windowsterminal",
+      "conemu",
+      "cmder",
+      "windows powershell"
+    ],
+    "name": "GNOME Terminal",
+    "package": "gnome-terminal",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "alacritty"
+    ],
+    "name": "Alacritty",
+    "package": "alacritty",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "kitty terminal"
+    ],
+    "name": "Kitty",
+    "package": "kitty",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "vim",
+      "gvim"
+    ],
+    "name": "GVim",
+    "package": "vim-gtk3",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "neovim",
+      "nvim"
+    ],
+    "name": "Neovim",
+    "package": "neovim",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "emacs",
+      "gnu emacs"
+    ],
+    "name": "GNU Emacs",
+    "package": "emacs-gtk",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "kate",
+      "kdeev.kate"
+    ],
+    "name": "Kate",
+    "package": "kate",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "geany"
+    ],
+    "name": "Geany",
+    "package": "geany",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "notepad2",
+      "notepad3",
+      "pspad editor",
+      "editplus",
+      "ultraedit"
+    ],
+    "name": "Geany",
+    "package": "geany",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "code::blocks",
+      "codeblocks"
+    ],
+    "name": "Code::Blocks",
+    "package": "codeblocks",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "dev-c++",
+      "embarcadero dev-c++",
+      "orwell dev-c++"
+    ],
+    "name": "Code::Blocks",
+    "package": "codeblocks",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "qt creator"
+    ],
+    "name": "Qt Creator",
+    "package": "qtcreator",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "kdevelop"
+    ],
+    "name": "KDevelop",
+    "package": "kdevelop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "meld"
+    ],
+    "name": "Meld",
+    "package": "meld",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "winmerge",
+      "beyond compare",
+      "windiff",
+      "diffmerge"
+    ],
+    "name": "Meld",
+    "package": "meld",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "kdiff3"
+    ],
+    "name": "KDiff3",
+    "package": "kdiff3",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "tortoisegit",
+      "git extensions",
+      "gitextensions"
+    ],
+    "name": "Gitg",
+    "package": "gitg",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "tortoisesvn",
+      "visualsvn"
+    ],
+    "name": "Subversion",
+    "package": "subversion",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "git lfs",
+      "git large file storage"
+    ],
+    "name": "Git LFS",
+    "package": "git-lfs",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "github cli"
+    ],
+    "name": "GitHub CLI",
+    "package": "gh",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "cmake",
+      "cmake gui"
+    ],
+    "name": "CMake",
+    "package": "cmake",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "python",
+      "python for windows"
+    ],
+    "name": "Python",
+    "package": "python3",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "thonny"
+    ],
+    "name": "Thonny",
+    "package": "thonny",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "spyder"
+    ],
+    "name": "Spyder",
+    "package": "spyder",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "jupyter notebook",
+      "jupyterlab desktop"
+    ],
+    "name": "Jupyter Notebook",
+    "package": "jupyter-notebook",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "node.js",
+      "nodejs"
+    ],
+    "name": "Node.js",
+    "package": "nodejs",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "go programming language",
+      "golang"
+    ],
+    "name": "Go",
+    "package": "golang-go",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "java se development kit",
+      "jdk",
+      "openjdk",
+      "eclipse temurin jdk"
+    ],
+    "name": "OpenJDK",
+    "package": "default-jdk",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "db browser for sqlite",
+      "sqlitebrowser"
+    ],
+    "name": "DB Browser for SQLite",
+    "package": "sqlitebrowser",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "sqlite",
+      "sqlite3"
+    ],
+    "name": "SQLite",
+    "package": "sqlite3",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "r for windows"
+    ],
+    "name": "R",
+    "package": "r-base",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "octave",
+      "gnu octave"
+    ],
+    "name": "GNU Octave",
+    "package": "octave",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "matlab",
+      "mathworks matlab"
+    ],
+    "name": "GNU Octave",
+    "package": "octave",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "scilab"
+    ],
+    "name": "Scilab",
+    "package": "scilab",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "maxima"
+    ],
+    "name": "Maxima",
+    "package": "maxima",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "ibm spss statistics",
+      "spss"
+    ],
+    "name": "PSPP",
+    "package": "pspp",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gnuplot"
+    ],
+    "name": "Gnuplot",
+    "package": "gnuplot",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "originpro"
+    ],
+    "name": "Gnuplot",
+    "package": "gnuplot",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "graphviz"
+    ],
+    "name": "Graphviz",
+    "package": "graphviz",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "fritzing"
+    ],
+    "name": "Fritzing",
+    "package": "fritzing",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "logisim"
+    ],
+    "name": "Logisim",
+    "package": "logisim",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft network monitor"
+    ],
+    "name": "Wireshark",
+    "package": "wireshark",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "hxd",
+      "hxd hex editor",
+      "hex editor neo"
+    ],
+    "name": "GHex",
+    "package": "ghex",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "bless hex editor"
+    ],
+    "name": "Bless",
+    "package": "flatpak:com.github.afrantzis.Bless",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "bandizip",
+      "winarchiver",
+      "the unarchiver",
+      "express zip",
+      "powerarchiver"
+    ],
+    "name": "Archive Manager",
+    "package": "file-roller",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "crystaldiskinfo",
+      "crystaldiskmark",
+      "hdtune",
+      "hd tune",
+      "hard disk sentinel",
+      "balena etcher"
+    ],
+    "name": "Disks",
+    "package": "gnome-disk-utility",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "windirstat",
+      "wiztree",
+      "treesize free",
+      "treesize professional",
+      "spacesniffer",
+      "disk savvy"
+    ],
+    "name": "Disk Usage Analyzer",
+    "package": "baobab",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "process explorer",
+      "task manager",
+      "process hacker",
+      "system informer",
+      "microsoft.sysinternals.processexplorer"
+    ],
+    "name": "System Monitor",
+    "package": "gnome-system-monitor",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "cpu-z",
+      "cpuid cpu-z",
+      "speccy",
+      "aida64 extreme",
+      "hwinfo64",
+      "hwinfo",
+      "cpuid hwmonitor"
+    ],
+    "name": "Hardinfo",
+    "package": "hardinfo2",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "core temp",
+      "speedfan",
+      "open hardware monitor",
+      "hwmonitor"
+    ],
+    "name": "Psensor",
+    "package": "psensor",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gpu-z",
+      "techpowerup gpu-z"
+    ],
+    "name": "nvtop",
+    "package": "nvtop",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "rivatuner statistics server",
+      "fraps",
+      "fps monitor"
+    ],
+    "name": "MangoHud",
+    "package": "mangohud",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "easeus partition master",
+      "aomei partition assistant",
+      "aomei partition assistant standard",
+      "minitool partition wizard"
+    ],
+    "name": "GParted",
+    "package": "gparted",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "vmware workstation",
+      "vmware workstation player",
+      "vmware player",
+      "vmware workstation pro"
+    ],
+    "name": "Boxes",
+    "package": "gnome-boxes",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "hyper-v manager"
+    ],
+    "name": "Virtual Machine Manager",
+    "package": "virt-manager",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "double commander"
+    ],
+    "name": "Double Commander",
+    "package": "doublecmd-gtk",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "total commander",
+      "directory opus",
+      "freecommander xe",
+      "q-dir",
+      "xyplorer"
+    ],
+    "name": "Double Commander",
+    "package": "doublecmd-gtk",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "files app",
+      "files-community.files"
+    ],
+    "name": "Files",
+    "package": "nautilus",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "cyberduck",
+      "flashfxp",
+      "core ftp le"
+    ],
+    "name": "FileZilla",
+    "package": "filezilla",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "resilio sync",
+      "bittorrent sync"
+    ],
+    "name": "Syncthing",
+    "package": "syncthing",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "freefilesync",
+      "goodsync",
+      "syncbackfree",
+      "syncbackpro"
+    ],
+    "name": "Grsync",
+    "package": "grsync",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "macrium reflect",
+      "acronis true image",
+      "veeam agent for microsoft windows",
+      "windows backup"
+    ],
+    "name": "Déjà Dup Backups",
+    "package": "deja-dup",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "back in time"
+    ],
+    "name": "Back In Time",
+    "package": "backintime-qt",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "borgbackup"
+    ],
+    "name": "BorgBackup",
+    "package": "borgbackup",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "restic"
+    ],
+    "name": "restic",
+    "package": "restic",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "bleachbit"
+    ],
+    "name": "BleachBit",
+    "package": "bleachbit",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "ccleaner",
+      "wise disk cleaner",
+      "glary utilities"
+    ],
+    "name": "BleachBit",
+    "package": "bleachbit",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "everything",
+      "everything search",
+      "listary"
+    ],
+    "name": "FSearch",
+    "package": "fsearch",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "agent ransack",
+      "filelocator lite"
+    ],
+    "name": "Catfish",
+    "package": "catfish",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "copyq"
+    ],
+    "name": "CopyQ",
+    "package": "copyq",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "ditto",
+      "clipboardfusion",
+      "clipclip"
+    ],
+    "name": "CopyQ",
+    "package": "copyq",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "barrier"
+    ],
+    "name": "Barrier",
+    "package": "flatpak:com.github.debauchee.barrier",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "input leap",
+      "input-leap",
+      "synergy",
+      "mouse without borders",
+      "microsoft garage mouse without borders"
+    ],
+    "name": "Deskflow",
+    "package": "deskflow",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "logi options+",
+      "logitech options",
+      "logitech setpoint"
+    ],
+    "name": "Solaar",
+    "package": "solaar",
+    "match": "alternative",
+    "details": "For supported Logitech devices. Pairing may be needed."
+  },
+  {
+    "aliases": [
+      "logitech g hub",
+      "logitech gaming software"
+    ],
+    "name": "Piper",
+    "package": "piper",
+    "match": "alternative",
+    "details": "Mouse settings for compatible devices. Windows profiles are not transferred."
+  },
+  {
+    "aliases": [
+      "openrgb"
+    ],
+    "name": "OpenRGB",
+    "package": "flatpak:org.openrgb.OpenRGB",
+    "match": "native",
+    "details": "Only supported RGB devices will appear."
+  },
+  {
+    "aliases": [
+      "corsair icue",
+      "razer synapse",
+      "armoury crate",
+      "aura creator",
+      "msi mystic light",
+      "rgb fusion"
+    ],
+    "name": "OpenRGB",
+    "package": "flatpak:org.openrgb.OpenRGB",
+    "match": "alternative",
+    "details": "Only supported RGB devices will appear."
+  },
+  {
+    "aliases": [
+      "stretchly"
+    ],
+    "name": "Stretchly",
+    "package": "flatpak:net.hovancik.Stretchly",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "workrave"
+    ],
+    "name": "Workrave",
+    "package": "workrave",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "on-screen keyboard"
+    ],
+    "name": "Onboard",
+    "package": "onboard",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "babelmap"
+    ],
+    "name": "Character Map",
+    "package": "gucharmap",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "nexusfont",
+      "fontbase"
+    ],
+    "name": "Font Manager",
+    "package": "font-manager",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "instant eyedropper",
+      "just color picker"
+    ],
+    "name": "Color Picker",
+    "package": "gcolor3",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "kleopatra"
+    ],
+    "name": "Kleopatra",
+    "package": "kleopatra",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "gpg4win"
+    ],
+    "name": "Kleopatra",
+    "package": "kleopatra",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "imgburn",
+      "cdburnerxp",
+      "nero burning rom",
+      "ashampoo burning studio"
+    ],
+    "name": "Brasero",
+    "package": "brasero",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "k3b"
+    ],
+    "name": "K3b",
+    "package": "k3b",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "vorta"
+    ],
+    "name": "Vorta",
+    "package": "flatpak:com.borgbase.Vorta",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "chatterino"
+    ],
+    "name": "Chatterino",
+    "package": "flatpak:com.chatterino.chatterino",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "teamspeak",
+      "teamspeak client",
+      "teamspeak 6"
+    ],
+    "name": "TeamSpeak",
+    "package": "flatpak:com.teamspeak.TeamSpeak",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "teamspeak 3",
+      "teamspeak 3 client"
+    ],
+    "name": "TeamSpeak 3",
+    "package": "flatpak:com.teamspeak.TeamSpeak3",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "termius"
+    ],
+    "name": "Termius",
+    "package": "flatpak:com.termius.Termius",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "poweriso"
+    ],
+    "name": "PowerISO",
+    "package": "flatpak:com.poweriso.PowerISO",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "pulsar"
+    ],
+    "name": "Pulsar",
+    "package": "flatpak:dev.pulsar_edit.Pulsar",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "ungoogled chromium",
+      "ungoogled-chromium"
+    ],
+    "name": "Ungoogled Chromium",
+    "package": "flatpak:io.github.ungoogled_software.ungoogled_chromium",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "playonlinux",
+      "wine"
+    ],
+    "name": "Bottles",
+    "package": "flatpak:com.usebottles.bottles",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "deskflow"
+    ],
+    "name": "Deskflow",
+    "package": "deskflow",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "spotifyab.spotifymusic",
+      "spotify music"
+    ],
+    "name": "Spotify",
+    "package": "flatpak:com.spotify.Client",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "msteams",
+      "microsoftteams",
+      "microsoft teams (work or school)"
+    ],
+    "name": "Teams for Linux",
+    "package": "flatpak:com.github.IsmaelMartinez.teams_for_linux",
+    "match": "alternative",
+    "details": "Community client for Microsoft Teams."
+  },
+  {
+    "aliases": [
+      "telegrammessengerllp.telegramdesktop"
+    ],
+    "name": "Telegram Desktop",
+    "package": "flatpak:org.telegram.desktop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "discordinc.discord",
+      "discordcanary",
+      "discordptb"
+    ],
+    "name": "Discord",
+    "package": "flatpak:com.discordapp.Discord",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "91750d7e.slack"
+    ],
+    "name": "Slack",
+    "package": "flatpak:com.slack.Slack",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "zoommeetings.zoom",
+      "zoom workplace (64-bit)"
+    ],
+    "name": "Zoom",
+    "package": "flatpak:us.zoom.Zoom",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft.visualstudiocode",
+      "visual studio code (user)",
+      "microsoft visual studio code (user)",
+      "microsoft visual studio code (system)"
+    ],
+    "name": "Visual Studio Code",
+    "package": "flatpak:com.visualstudio.code",
+    "match": "native",
+    "details": "The Flathub build uses a sandbox. Some development tools may need configuration."
+  },
+  {
+    "aliases": [
+      "mozilla.firefox",
+      "firefox",
+      "mozilla firefox esr",
+      "mozilla firefox"
+    ],
+    "name": "Firefox ESR",
+    "package": "firefox-esr",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "mozilla.thunderbird"
+    ],
+    "name": "Thunderbird",
+    "package": "thunderbird",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "obsproject.obsstudio"
+    ],
+    "name": "OBS Studio",
+    "package": "obs-studio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "the gimp",
+      "gnu image manipulation program",
+      "gimp team.gimp"
+    ],
+    "name": "GIMP",
+    "package": "gimp",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "blenderfoundation.blender"
+    ],
+    "name": "Blender",
+    "package": "blender",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "kdeev.krita"
+    ],
+    "name": "Krita",
+    "package": "krita",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "25415inkscapeproject.inkscape"
+    ],
+    "name": "Inkscape",
+    "package": "inkscape",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "7zip",
+      "7-zip (x64 edition)"
+    ],
+    "name": "7-Zip",
+    "package": "7zip",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "chromium edge",
+      "edge beta",
+      "google chrome beta",
+      "google chrome dev",
+      "microsoft edge beta",
+      "microsoft edge dev"
+    ],
+    "name": "Chromium",
+    "package": "chromium",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "8bit.solutionsllc.bitwarden"
+    ],
+    "name": "Bitwarden",
+    "package": "flatpak:com.bitwarden.desktop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "bravesoftware.bravebrowser"
+    ],
+    "name": "Brave",
+    "package": "flatpak:com.brave.Browser",
+    "match": "native",
+    "details": null
+  },
+  {
+    "aliases": [
+      "microsoft visio professional",
+      "microsoft visio standard"
+    ],
+    "name": "LibreOffice Draw",
+    "package": "libreoffice-draw",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "dotpdnllc.paintdotnet"
+    ],
+    "name": "Pinta",
+    "package": "flatpak:com.github.PintaProject.Pinta",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "aliases": [
+      "roblox studio"
+    ],
+    "name": "Vinegar",
+    "package": "flatpak:org.vinegarhq.Vinegar",
+    "match": "alternative",
+    "details": "Community compatibility tool for Roblox Studio."
+  },
+  {
+    "aliases": [
+      "steam"
+    ],
+    "name": "Steam",
+    "package": "steam-installer",
+    "match": "native",
+    "details": "Includes Debian’s 32-bit Steam support. Sign in to finish Steam setup."
+  },
+  {
+    "pattern": "spotify(?: music)?|spotifyab\\.spotifymusic",
+    "name": "Spotify",
+    "package": "flatpak:com.spotify.Client",
+    "match": "native",
+    "details": "Spotify’s Linux client distributed through Flathub."
+  },
+  {
+    "pattern": "tidal(?: desktop)?(?: [\\d.]+)?",
+    "name": "High Tide",
+    "package": "flatpak:io.github.nokse22.high-tide",
+    "match": "alternative",
+    "details": "Independent TIDAL client. A TIDAL account is required."
+  },
+  {
+    "pattern": "roblox(?: player)?(?: for .+)?|robloxcorporation\\.roblox",
+    "name": "Sober",
+    "package": "flatpak:org.vinegarhq.Sober",
+    "match": "alternative",
+    "details": "Community runtime for Roblox Player. Compatibility depends on your graphics hardware."
+  },
+  {
+    "pattern": "roblox studio(?: for .+)?",
+    "name": "Vinegar",
+    "package": "flatpak:org.vinegarhq.Vinegar",
+    "match": "alternative",
+    "details": "Community compatibility tool for Roblox Studio."
+  },
+  {
+    "pattern": "discord(?: ptb| canary)?",
+    "name": "Discord",
+    "package": "flatpak:com.discordapp.Discord",
+    "match": "native",
+    "details": "Stable Discord client."
+  },
+  {
+    "pattern": "zoom(?: workplace| meetings)?(?: \\([^()]+\\))?",
+    "name": "Zoom Workplace",
+    "package": "flatpak:us.zoom.Zoom",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "slack(?: [\\d.]+)?",
+    "name": "Slack",
+    "package": "flatpak:com.slack.Slack",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "signal(?: desktop)?(?: [\\d.]+)?",
+    "name": "Signal Desktop",
+    "package": "flatpak:org.signal.Signal",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "telegram desktop(?: version)?(?: [\\d.]+)?",
+    "name": "Telegram Desktop",
+    "package": "flatpak:org.telegram.desktop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "element(?: desktop)?(?: [\\d.]+)?",
+    "name": "Element",
+    "package": "flatpak:im.riot.Riot",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "obsidian(?: [\\d.]+)?",
+    "name": "Obsidian",
+    "package": "flatpak:md.obsidian.Obsidian",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "joplin(?: [\\d.]+)?",
+    "name": "Joplin",
+    "package": "flatpak:net.cozic.joplin_desktop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "(?:microsoft )?visual studio code(?: \\((?:user|system)\\))?(?: [\\d.]+)?",
+    "name": "Visual Studio Code",
+    "package": "flatpak:com.visualstudio.code",
+    "match": "native",
+    "details": "The Flathub build uses a sandbox. Some development tools may need configuration."
+  },
+  {
+    "pattern": "bitwarden(?: desktop)?(?: [\\d.]+)?",
+    "name": "Bitwarden",
+    "package": "flatpak:com.bitwarden.desktop",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "(?:microsoft )?teams(?: \\((?:work or school|personal|classic)\\))?|msteams",
+    "name": "Portal for Teams",
+    "package": "flatpak:com.github.IsmaelMartinez.teams_for_linux",
+    "match": "alternative",
+    "details": "Community client for Microsoft Teams."
+  },
+  {
+    "pattern": "onlyoffice(?: desktop editors)?(?: [\\d.]+)?",
+    "name": "ONLYOFFICE Desktop Editors",
+    "package": "flatpak:org.onlyoffice.desktopeditors",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "epic games launcher|gog galaxy(?: [\\d.]+)?|amazon games(?: app)?",
+    "name": "Heroic Games Launcher",
+    "package": "flatpak:com.heroicgameslauncher.hgl",
+    "match": "alternative",
+    "details": "Connect your store accounts. Game support varies."
+  },
+  {
+    "pattern": "heroic games launcher(?: [\\d.]+)?",
+    "name": "Heroic Games Launcher",
+    "package": "flatpak:com.heroicgameslauncher.hgl",
+    "match": "native",
+    "details": "Connect your store accounts. Game support varies."
+  },
+  {
+    "pattern": "minecraft(?: launcher| java edition)?|microsoft\\.4297127d64ec6",
+    "name": "Prism Launcher",
+    "package": "flatpak:org.prismlauncher.PrismLauncher",
+    "match": "alternative",
+    "details": "For Minecraft Java Edition. Requires a licensed account."
+  },
+  {
+    "pattern": "prism launcher(?: [\\d.]+)?",
+    "name": "Prism Launcher",
+    "package": "flatpak:org.prismlauncher.PrismLauncher",
+    "match": "native",
+    "details": "For Minecraft Java Edition. Requires a licensed account."
+  },
+  {
+    "pattern": "(?:ubisoft connect|ubisoft game launcher|ea app|origin|battle\\.net)(?: [\\d.]+)?",
+    "name": "Lutris",
+    "package": "flatpak:net.lutris.Lutris",
+    "match": "alternative",
+    "details": "A game manager. Some games and anti-cheat systems are incompatible."
+  },
+  {
+    "pattern": "pcsx2(?: [\\d.]+)?",
+    "name": "PCSX2",
+    "package": "flatpak:net.pcsx2.PCSX2",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "ppsspp(?: [\\d.]+)?",
+    "name": "PPSSPP",
+    "package": "flatpak:org.ppsspp.PPSSPP",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "anki(?: [\\d.]+)?",
+    "name": "Anki",
+    "package": "flatpak:net.ankiweb.Anki",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "librewolf(?: [\\d.]+)?",
+    "name": "LibreWolf",
+    "package": "flatpak:io.gitlab.librewolf-community",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "brave(?: browser)?(?: [\\d.]+)?",
+    "name": "Brave",
+    "package": "flatpak:com.brave.Browser",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "vivaldi(?: [\\d.]+)?",
+    "name": "Vivaldi",
+    "package": "flatpak:com.vivaldi.Vivaldi",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "opera(?: stable)?(?: [\\d.]+)?",
+    "name": "Opera",
+    "package": "flatpak:com.opera.Opera",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "zen browser(?: [\\d.]+)?",
+    "name": "Zen Browser",
+    "package": "flatpak:app.zen_browser.zen",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "free download manager(?: [\\d.]+)?",
+    "name": "Free Download Manager",
+    "package": "flatpak:org.freedownloadmanager.Manager",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "jdownloader(?: [\\d.]+)?",
+    "name": "JDownloader",
+    "package": "flatpak:org.jdownloader.JDownloader",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "peazip(?: [\\d.]+)?(?: \\([^()]+\\))?",
+    "name": "PeaZip",
+    "package": "flatpak:io.github.peazip.PeaZip",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "localsend(?: [\\d.]+)?",
+    "name": "LocalSend",
+    "package": "flatpak:org.localsend.localsend_app",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "parsec(?: [\\d.]+)?",
+    "name": "Parsec",
+    "package": "flatpak:com.parsecgaming.parsec",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "pinta(?: [\\d.]+)?",
+    "name": "Pinta",
+    "package": "flatpak:com.github.PintaProject.Pinta",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "xnview mp(?: [\\d.]+)?",
+    "name": "XnView MP",
+    "package": "flatpak:com.xnview.XnViewMP",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "flatseal",
+    "name": "Flatseal",
+    "package": "flatpak:com.github.tchx84.Flatseal",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "itunes(?: [\\d.]+)?|apple music(?: [\\d.]+)?",
+    "name": "Rhythmbox",
+    "package": "rhythmbox",
+    "match": "alternative",
+    "details": "Plays local music files. Apple Music subscriptions and device sync require Apple’s tools."
+  },
+  {
+    "pattern": "foobar2000(?: [\\d.]+)?|musicbee(?: [\\d.]+)?",
+    "name": "Strawberry",
+    "package": "strawberry",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "windows media player|winamp(?: [\\d.]+)?",
+    "name": "Rhythmbox",
+    "package": "rhythmbox",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "microsoft onenote(?: [\\d.]+)?|evernote(?: [\\d.]+)?",
+    "name": "Joplin",
+    "package": "flatpak:net.cozic.joplin_desktop",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "microsoft publisher(?: [\\d.]+)?",
+    "name": "Scribus",
+    "package": "scribus",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "microsoft visio(?: [\\d.]+)?",
+    "name": "LibreOffice Draw",
+    "package": "libreoffice-draw",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "paint\\.net(?: [\\d.]+)?|paintnet",
+    "name": "Pinta",
+    "package": "flatpak:com.github.PintaProject.Pinta",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "pidgin(?: [\\d.]+)?",
+    "name": "Pidgin",
+    "package": "pidgin",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "mumble(?: [\\d.]+)?",
+    "name": "Mumble",
+    "package": "mumble",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "audacious(?: [\\d.]+)?",
+    "name": "Audacious",
+    "package": "audacious",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "openvpn(?: connect| gui)?(?: [\\d.]+)?",
+    "name": "OpenVPN",
+    "package": "openvpn",
+    "match": "native",
+    "details": "Import a connection profile provided by your VPN administrator."
+  },
+  {
+    "pattern": "virtualdub(?:2)?(?: [\\d.]+)?",
+    "name": "Shotcut",
+    "package": "shotcut",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "mkvtoolnix(?: [\\d.]+)?(?: \\([^()]+\\))?",
+    "name": "MKVToolNix",
+    "package": "mkvtoolnix-gui",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "stella(?: [\\d.]+)?",
+    "name": "Stella",
+    "package": "stella",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "radio sure(?: [\\d.]+)?",
+    "name": "Shortwave",
+    "package": "flatpak:de.haeckerfelix.Shortwave",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "tixati(?: [\\d.]+)?",
+    "name": "qBittorrent",
+    "package": "qbittorrent",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "forticlient(?: vpn)?(?: [\\d.]+)?",
+    "name": "OpenConnect",
+    "package": "openconnect",
+    "match": "alternative",
+    "details": "Confirm compatibility with your VPN administrator."
+  },
+  {
+    "pattern": "nmap(?: [\\d.]+)?",
+    "name": "Nmap",
+    "package": "nmap",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "pandoc(?: [\\d.]+)?",
+    "name": "Pandoc",
+    "package": "pandoc",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "mozilla firefox(?: esr)?(?: [\\d.]+)?(?: \\([^()]+\\))?",
+    "name": "Firefox ESR",
+    "package": "firefox-esr",
+    "match": "native",
+    "details": "Debian's extended-support release."
+  },
+  {
+    "pattern": "vlc media player(?: [\\d.]+)?",
+    "name": "VLC",
+    "package": "vlc",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "gimp(?: [\\d.]+)?",
+    "name": "GIMP",
+    "package": "gimp",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "inkscape(?: [\\d.]+)?",
+    "name": "Inkscape",
+    "package": "inkscape",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "libreoffice(?: [\\d.]+)?(?: \\([^()]+\\))?",
+    "name": "LibreOffice",
+    "package": "libreoffice",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "microsoft (?:office|365)(?: (?:apps|professional|plus|proplus|enterprise|business|home|and|student|family|personal|standard|ltsc|for|education|copilot|premium|[0-9]{4}|- [a-z]{2}-[a-z]{2}))+|microsoft (?:office|365)",
+    "name": "LibreOffice",
+    "package": "libreoffice",
+    "match": "alternative",
+    "details": "Check important files and macros for compatibility."
+  },
+  {
+    "pattern": "audacity(?: [\\d.]+)?",
+    "name": "Audacity",
+    "package": "audacity",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "filezilla(?: client)?(?: [\\d.]+)?",
+    "name": "FileZilla",
+    "package": "filezilla",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "obs studio(?: [\\d.]+)?(?: \\([^()]+\\))?",
+    "name": "OBS Studio",
+    "package": "obs-studio",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "7-zip(?: [\\d.]+)?(?: \\([^()]+\\))?",
+    "name": "7-Zip",
+    "package": "7zip",
+    "match": "native",
+    "details": "Debian packages the command-line tools."
+  },
+  {
+    "pattern": "notepad\\+\\+(?: [\\d.]+)?(?: \\([^()]+\\))?",
+    "name": "Geany",
+    "package": "geany",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "sumatrapdf(?: [\\d.]+)?",
+    "name": "Document Viewer",
+    "package": "evince",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "steam",
+    "name": "Steam",
+    "package": "steam-installer",
+    "match": "native",
+    "details": "Includes Debian’s 32-bit Steam support. Sign in to finish Steam setup."
+  },
+  {
+    "pattern": "blender(?: [\\d.]+)?",
+    "name": "Blender",
+    "package": "blender",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "krita(?: [\\d.]+)?",
+    "name": "Krita",
+    "package": "krita",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "(?:mozilla )?thunderbird(?: [\\d.]+)?(?: \\([^()]+\\))?",
+    "name": "Thunderbird",
+    "package": "thunderbird",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "keepassxc(?: [\\d.]+)?",
+    "name": "KeePassXC",
+    "package": "keepassxc",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "adobe photoshop(?: (?:cc )?[\\d.]+)?",
+    "name": "GIMP",
+    "package": "gimp",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "adobe premiere pro(?: (?:cc )?[\\d.]+)?",
+    "name": "Kdenlive",
+    "package": "kdenlive",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "qbittorrent",
+    "name": "qBittorrent",
+    "package": "qbittorrent",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "transmission(?:-qt)?",
+    "name": "Transmission",
+    "package": "transmission-gtk",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "(?:µ|μ|u)torrent(?: classic| web)?|bittorrent(?: classic| web)?",
+    "name": "qBittorrent",
+    "package": "qbittorrent",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "deluge(?: [\\d.]+)?",
+    "name": "Deluge",
+    "package": "deluge-gtk",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "calibre(?: \\d+bit)?(?: [\\d.]+)?",
+    "name": "Calibre",
+    "package": "calibre",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "handbrake(?: [\\d.]+)?",
+    "name": "HandBrake",
+    "package": "handbrake",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "shotcut(?: [\\d.]+)?",
+    "name": "Shotcut",
+    "package": "shotcut",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "kdenlive(?: [\\d.]+)?",
+    "name": "Kdenlive",
+    "package": "kdenlive",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "openshot(?: video editor)?(?: version)?(?: [\\d.]+)?",
+    "name": "OpenShot",
+    "package": "openshot-qt",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "losslesscut(?: [\\d.]+)?",
+    "name": "Shotcut",
+    "package": "shotcut",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "mpv(?: [\\d.]+)?",
+    "name": "mpv",
+    "package": "mpv",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "potplayer(?: \\d+ bit)?|mpc-hc(?: [\\d.]+)?(?: \\([^()]+\\))?",
+    "name": "VLC",
+    "package": "vlc",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "kodi(?: [\\d.]+)?",
+    "name": "Kodi",
+    "package": "kodi",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "musescore(?: studio)?(?: [\\d.]+)?",
+    "name": "MuseScore",
+    "package": "musescore3",
+    "match": "native",
+    "details": "Debian packages MuseScore 3. Check score compatibility if you used a newer release."
+  },
+  {
+    "pattern": "lmms(?: [\\d.]+)?",
+    "name": "LMMS",
+    "package": "lmms",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "reaper(?: \\(x64\\))?(?: [\\d.]+)?|fl studio(?: [\\d.]+)?",
+    "name": "Ardour",
+    "package": "ardour",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "darktable(?: [\\d.]+)?",
+    "name": "darktable",
+    "package": "darktable",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "rawtherapee(?: [\\d.]+)?",
+    "name": "RawTherapee",
+    "package": "rawtherapee",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "digikam(?: [\\d.]+)?",
+    "name": "digiKam",
+    "package": "digikam",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "adobe (?:photoshop )?lightroom(?: classic)?(?: [\\d.]+)?",
+    "name": "darktable",
+    "package": "darktable",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "adobe illustrator(?: (?:cc )?[\\d.]+)?|coreldraw(?: graphics suite)?(?: [\\d.]+)?",
+    "name": "Inkscape",
+    "package": "inkscape",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "scribus(?: [\\d.]+)?",
+    "name": "Scribus",
+    "package": "scribus",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "freecad(?: [\\d.]+)?",
+    "name": "FreeCAD",
+    "package": "freecad",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "kicad(?: [\\d.]+)?",
+    "name": "KiCad",
+    "package": "kicad",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "openscad(?: [\\d.]+)?",
+    "name": "OpenSCAD",
+    "package": "openscad",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "qgis(?: [\\d.]+)?(?: .+)?",
+    "name": "QGIS",
+    "package": "qgis",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "adobe acrobat(?: reader)?(?: dc)?(?: \\([^()]+\\))?|foxit (?:pdf )?reader(?: [\\d.]+)?",
+    "name": "Document Viewer",
+    "package": "evince",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "winrar(?: [\\d.]+)?(?: \\([^()]+\\))?|winzip(?: [\\d.]+)?",
+    "name": "Archive Manager",
+    "package": "file-roller",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "zim(?: desktop wiki)?(?: [\\d.]+)?",
+    "name": "Zim",
+    "package": "zim",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "cherrytree(?: [\\d.]+)?",
+    "name": "CherryTree",
+    "package": "cherrytree",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "keepass(?: password safe)?(?: [\\d.]+)?",
+    "name": "KeePassXC",
+    "package": "keepassxc",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "wireshark(?: [\\d.]+)?(?: \\([^()]+\\))?",
+    "name": "Wireshark",
+    "package": "wireshark",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "putty(?: release)?(?: [\\d.]+)?(?: \\([^()]+\\))?",
+    "name": "PuTTY",
+    "package": "putty",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "winscp(?: [\\d.]+)?",
+    "name": "FileZilla",
+    "package": "filezilla",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "git(?: version)?(?: [\\d.]+)?",
+    "name": "Git",
+    "package": "git",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "github desktop(?: [\\d.]+)?|sourcetree(?: [\\d.]+)?",
+    "name": "Git Cola",
+    "package": "git-cola",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "sublime text beta(?: [\\d.]+)?",
+    "name": "Geany",
+    "package": "geany",
+    "match": "alternative",
+    "details": "Editor settings and extensions use different formats."
+  },
+  {
+    "pattern": "syncthing(?: [\\d.]+)?",
+    "name": "Syncthing",
+    "package": "syncthing",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "rclone(?: [\\d.]+)?",
+    "name": "rclone",
+    "package": "rclone",
+    "match": "native",
+    "details": "Command-line sync tool. Remote accounts need separate setup."
+  },
+  {
+    "pattern": "oracle (?:vm )?virtualbox(?: [\\d.]+)?",
+    "name": "GNOME Boxes",
+    "package": "gnome-boxes",
+    "match": "alternative",
+    "details": null
+  },
+  {
+    "pattern": "teamviewer(?: host| meeting)?(?: [\\d.]+)?",
+    "name": "Remmina",
+    "package": "remmina",
+    "match": "alternative",
+    "details": "Requires a server that supports RDP or VNC."
+  },
+  {
+    "pattern": "rufus(?: [\\d.]+)?|balenaetcher(?: [\\d.]+)?",
+    "name": "GNOME Disks",
+    "package": "gnome-disk-utility",
+    "match": "alternative",
+    "details": "Use Restore Disk Image to write an ISO."
+  },
+  {
+    "pattern": "retroarch(?: [\\d.]+)?",
+    "name": "RetroArch",
+    "package": "retroarch",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "scummvm(?: [\\d.]+)?",
+    "name": "ScummVM",
+    "package": "scummvm",
+    "match": "native",
+    "details": null
+  },
+  {
+    "pattern": "dosbox(?: [\\d.]+)?",
+    "name": "DOSBox",
+    "package": "dosbox",
+    "match": "native",
+    "details": null
+  }
+]

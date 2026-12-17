@@ -43,36 +43,33 @@ class Recommendation:
     details: str | None = None
 
 
-CATALOG = (
-    (r"mozilla firefox(?: esr)?(?: [\d.]+)?(?: \([^()]+\))?",
-     Recommendation("Firefox ESR", "firefox-esr", "native", "Debian's extended-support release.")),
-    (r"google chrome|microsoft edge",
-     Recommendation("Chromium", "chromium", "alternative")),
-    (r"vlc media player(?: [\d.]+)?",
-     Recommendation("VLC", "vlc", "native")),
-    (r"gimp(?: [\d.]+)?",
-     Recommendation("GIMP", "gimp", "native")),
-    (r"inkscape(?: [\d.]+)?",
-     Recommendation("Inkscape", "inkscape", "native")),
-    (r"libreoffice(?: [\d.]+)?(?: \([^()]+\))?",
-     Recommendation("LibreOffice", "libreoffice", "native")),
-    (r"microsoft (?:office|365)(?: [\w .&+-]+)?",
-     Recommendation("LibreOffice", "libreoffice", "alternative",
-                    "Check important files and macros for compatibility.")),
-    (r"audacity(?: [\d.]+)?",
-     Recommendation("Audacity", "audacity", "native")),
-    (r"filezilla(?: client)?(?: [\d.]+)?",
-     Recommendation("FileZilla", "filezilla", "native")),
-    (r"obs studio(?: [\d.]+)?(?: \([^()]+\))?",
-     Recommendation("OBS Studio", "obs-studio", "native")),
-    (r"7-zip(?: [\d.]+)?(?: \([^()]+\))?",
-     Recommendation("7-Zip", "7zip", "native", "Debian packages the command-line tools.")),
-    (r"notepad\+\+(?: \([^()]+\))?",
-     Recommendation("Geany", "geany", "alternative")),
-    (r"sumatrapdf(?: [\d.]+)?",
-     Recommendation("Document Viewer", "evince", "alternative")),
+APPBRIDGE_CLI = Path("/usr/bin/debian-move")
+SOURCE_CLI = Path(__file__).resolve().parents[1] / "target/debug" / (
+    "debian-move.exe" if os.name == "nt" else "debian-move"
 )
-ALLOWED_PACKAGES = frozenset(item.package for _, item in CATALOG)
+if SOURCE_CLI.is_file():
+    APPBRIDGE_CLI = SOURCE_CLI
+FLATPAK_PREFIX = "flatpak:"
+RULES = json.loads(Path(__file__).with_name("appbridge-catalog.json").read_text(encoding="utf-8"))
+CATALOG = tuple((row.get("pattern"), Recommendation(
+    row["name"], row["package"], row["match"], row["details"])) for row in RULES)
+ALIASES = {alias: option for row, (_, option) in zip(RULES, CATALOG) for alias in row.get("aliases", [])}
+PATTERNS = [(re.compile(pattern), option) for pattern, option in CATALOG if pattern]
+SUFFIX = re.compile(
+    r" (?:(?:version |v|build )?[0-9]+(?:\.[0-9]+){0,6}(?:[-+][0-9]+)?"
+    r"|\((?:x64|x86|32-bit|64-bit|x64 edition|x86 edition|64-bit x64|x64 [a-z-]+|x86 [a-z-]+)\)"
+    r"|(?:32|64)[ -]bit|x64|x86|- [a-z]{2}-[a-z]{2})$"
+)
+PACKAGE_NAMES = {option.package: option.name for _, option in CATALOG}
+CURATED_PACKAGES = frozenset(PACKAGE_NAMES)
+REVIEW = {}
+for _line in Path(__file__).with_name("appbridge-library.tsv").read_text(encoding="utf-8").splitlines():
+    _package, _name, _action = _line.split("\t")
+    PACKAGE_NAMES[_package] = _name
+    if _action == "review":
+        REVIEW[_name.lower()] = Recommendation(
+            _name, _package, "candidate", "Same product name in WinGet and Linux. Check before choosing.")
+ALLOWED_PACKAGES = frozenset(PACKAGE_NAMES)
 
 
 class AppError(Exception):
@@ -88,13 +85,27 @@ def clean_text(value):
     return value[:256] or None
 
 
-def recommendation_for(name):
-    normalized = clean_text(name)
-    if normalized is not None:
-        for pattern, option in CATALOG:
-            if re.fullmatch(pattern, normalized.casefold()):
+def recommendation_for(name, *, store=False):
+    # Rust and the offline index use lowercase. Case-folding here would change
+    # a micro sign in a product name into a different Unicode code point.
+    original = (clean_text(name) or "").lower()
+    if store:
+        return ALIASES.get(original) if "." in original or original in ("msteams", "microsoftteams") else None
+    normalized = original
+    for _ in range(4):
+        if normalized in ALIASES:
+            return ALIASES[normalized]
+        shorter = SUFFIX.sub("", normalized)
+        if shorter == normalized:
+            break
+        normalized = shorter
+    if normalized in ALIASES:
+        return ALIASES[normalized]
+    for candidate in dict.fromkeys((original, normalized)):
+        for pattern, option in PATTERNS:
+            if pattern.fullmatch(candidate):
                 return option
-    return None
+    return REVIEW.get(original) or REVIEW.get(normalized)
 
 
 def find_node(hive, path):
@@ -142,6 +153,54 @@ def read_apps(hive, paths):
     return applications
 
 
+STORE_REGISTRATIONS = ("Microsoft", "Windows", "CurrentVersion", "Appx", "AppxAllUserStore", "Applications")
+STORE_IDENTITY = re.compile(r"([\w.-]{1,128})_[\d.]+_(?:x64|x86|arm64|arm|neutral)_[\w.-]*_[a-z0-9]+",
+                            re.ASCII | re.IGNORECASE)
+
+
+def store_registrations(hive):
+    root = find_node(hive, STORE_REGISTRATIONS)
+    if not root:
+        return []
+    apps = []
+    for node in hive.node_children(root):
+        identity = STORE_IDENTITY.fullmatch(hive.node_name(node))
+        if not identity:
+            continue
+        fields = {hive.value_key(handle).casefold() for handle in hive.node_values(node)}
+        if "isframework" in fields and "displayname" not in fields:
+            continue
+        apps.append(Application(identity[1], None, None, "store_registration"))
+    return apps
+
+
+def inventory_rows(applications):
+    if APPBRIDGE_CLI.is_file():
+        try:
+            completed = subprocess.run(
+                [APPBRIDGE_CLI, "appbridge-inventory"],
+                input=json.dumps([{"name": app.name, "scope": app.scope} for app in applications]),
+                capture_output=True, check=True, encoding="utf-8", timeout=30,
+            )
+            return json.loads(completed.stdout)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            raise AppError("AppBridge could not match the detected Windows apps.") from error
+    # The source-tree diagnostic can run without an installed Debian Move executable.
+    rows = {}
+    ordered = sorted(applications, key=lambda app: (
+        app.name.lower(), app.scope == "store_registration", app.scope, app.name))
+    for app in ordered:
+        option = recommendation_for(app.name, store=app.scope == "store_registration")
+        rows.setdefault(app.name.lower(), {
+            "windows_name": app.name,
+            **(asdict(option) if option else {
+                "name": app.name, "package": None, "match": "unavailable",
+                "details": ("Microsoft Store registration" if app.scope == "store_registration" else None),
+            }),
+        })
+    return sorted(rows.values(), key=lambda row: (row["package"] is None, row["windows_name"].casefold()))[:2048]
+
+
 def open_hive_descriptor(opened):
     if sys.platform != "linux":
         raise AppError("Registry discovery requires Linux and the Debian python3-hivex package.")
@@ -183,11 +242,11 @@ def build_plan(applications, source):
                                             app.version or "", app.publisher or "")
     )
     for app in ordered:
-        recommendation = recommendation_for(app.name)
+        recommendation = recommendation_for(app.name, store=app.scope == "store_registration")
         record = asdict(app)
         record["recommendation"] = asdict(recommendation) if recommendation else None
         records.append(record)
-        if recommendation:
+        if recommendation and recommendation.match != "candidate":
             packages.add(recommendation.package)
     return {
         "schema_version": SCHEMA_VERSION,
@@ -242,7 +301,8 @@ def load_packages(path, choices, apply):
 
 
 def run_apt(packages, apply):
-    if not packages or any(package not in ALLOWED_PACKAGES for package in packages):
+    if not packages or any(package not in ALLOWED_PACKAGES or package.startswith(FLATPAK_PREFIX)
+                           for package in packages):
         raise AppError("Only the reviewed catalog packages can be sent to APT.")
     if sys.platform != "linux":
         raise AppError("Package installation and simulation require Debian 13.")
@@ -279,7 +339,20 @@ def main(argv=None):
     try:
         if args.command == "install":
             packages = load_packages(args.plan, args.package, args.apply)
-            return run_apt(packages, args.apply)
+            if args.apply and sys.platform != "linux":
+                raise AppError("AppBridge installs packages on Debian 13.")
+            if args.apply and APPBRIDGE_CLI.is_file():
+                prefix = [] if os.geteuid() == 0 else ["/usr/bin/sudo"]
+                return subprocess.run([*prefix, APPBRIDGE_CLI, "appbridge-install"],
+                                      input=json.dumps(packages), text=True, check=False).returncode
+            debs = [package for package in packages if not package.startswith(FLATPAK_PREFIX)]
+            flatpaks = [package.removeprefix(FLATPAK_PREFIX) for package in packages
+                        if package.startswith(FLATPAK_PREFIX)]
+            if flatpaks:
+                if args.apply:
+                    raise AppError("Install the Debian Move Rust executable to provision Flathub apps.")
+                print(f"Selected from Flathub: {', '.join(flatpaks)}")
+            return run_apt(debs, args.apply) if debs else 0
         if args.user_hive and not args.software:
             parser.error("--user-hive requires --software")
         if args.software:

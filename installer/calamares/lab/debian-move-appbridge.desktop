@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=AppBridge
+Comment=Check your apps, Windows folders and imported files
+Keywords=Debian Move;Windows;Folders;Transfer;Steam;
+Exec=/usr/bin/debian-move-appbridge --show
+Icon=debian-move
+Terminal=false
+Categories=Settings;

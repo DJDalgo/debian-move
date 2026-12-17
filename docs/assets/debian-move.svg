@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" role="img" aria-labelledby="name">
+  <title id="name">Debian Move</title>
+  <rect x="2" y="2" width="156" height="156" rx="38" fill="#1c2138"/>
+  <g transform="translate(17.5 20) scale(5)">
+    <path d="M1 4h8l6 8-6 8H1l6-8Z" fill="#ffb9aa"/>
+    <path d="M11 4h7l6 8-6 8h-7l6-8Z" fill="#fb5d8a"/>
+  </g>
+</svg>

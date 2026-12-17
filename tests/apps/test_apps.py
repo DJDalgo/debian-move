@@ -26,8 +26,8 @@ class AppPlanTest(unittest.TestCase):
 
     def test_deduplicates_package_actions_but_preserves_application_inventory(self):
         applications = [
-            apps.Application("Google Chrome", "1", "Publisher", "system"),
-            apps.Application("Microsoft Edge", "2", "Publisher", "system"),
+            apps.Application("Google Chrome Beta", "1", "Publisher", "system"),
+            apps.Application("Microsoft Edge Beta", "2", "Publisher", "system"),
             apps.Application("Unmapped App", None, None, "user"),
         ]
         plan = apps.build_plan([*applications, applications[0]], "windows_registry")

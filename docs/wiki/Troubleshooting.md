@@ -1,5 +1,9 @@
 # Troubleshooting
 
+## Windows Files shows a reconnect message
+
+Open **Reconnect Windows files.txt** in **Windows Files**. It explains which safety check blocked the mount. Start Windows, resume your session if it was hibernated, save your work, and run `shutdown /s /t 0` from Windows Command Prompt. Start Debian again. If the message returns, use Windows to check the affected drive for errors. Debian reconnects the folders when the checks pass. [Microsoft full shutdown instructions](https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/fast-startup-causes-system-hibernation-shutdown-fail) · [Microsoft disk checking instructions](https://learn.microsoft.com/windows-server/administration/windows-commands/chkdsk)
+
 | What you see | What to check |
 | --- | --- |
 | The release page gives a 404 or asks you to sign in. | Sign in to GitHub with the account that has been granted repository access, then open [Releases](https://github.com/DJDalgo/debian-move/releases) again. |

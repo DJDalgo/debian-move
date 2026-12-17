@@ -1,13 +1,17 @@
-# Supported platform and preview limits
+# Supported configurations for testing
 
-| Area | Current diagnostic preview | First installation target |
-| --- | --- | --- |
-| Linux | Debian 13 amd64 live-build configuration, GNOME and Qt 6.8 | Debian 13 amd64, ext4 and GNOME |
-| Development | Rust 1.85 and Python/PySide6 6.8. Synthetic fixtures can run on Windows and Linux. | Debian 13 in a disposable build guest |
-| Firmware | Reports a Linux UEFI observation or unavailable/unknown metadata | UEFI and GPT. Secure Boot requires separate validation. |
-| Storage | Block topology and udev signatures | Internal basic SATA/NVMe disks, prepared unallocated space first |
-| Windows | NTFS candidates and observed BitLocker or complex-storage indicators | One unencrypted Windows 10 or 11 installation and one authorised local profile |
-| Filesystem safety | No health, Fast Startup, hibernation, capacity or shrinkability decision | Fail closed for uncertain or unsafe state |
-| Folder integration | Pending | Documents and Downloads from the original filesystem, with rollback |
+Debian Move targets Debian 13 amd64 with GNOME. The **hardware installer** changes the disk after review. The **diagnostic image** runs the setup assistant through Review only.
 
-Legacy firmware, BitLocker, dynamic disks, RAID/RST, Storage Spaces, multiple Windows installations, cloud-only folders, ARM, and complex multi-boot remain outside the initial installation target. The preview can flag some observed indicators and does not comprehensively detect these configurations.
+| Check | What to use |
+| --- | --- |
+| Computer | Spare x86-64 PC or disposable virtual machine with UEFI, GPT and Secure Boot off |
+| Windows | One unencrypted Windows 10 or 11 installation, an existing Windows Boot Manager firmware entry and an accessible local profile |
+| Disk | Internal basic SATA or NVMe drive with a healthy NTFS volume and an existing EFI system partition |
+| Space | At least 32 GiB of contiguous usable space. Allow more for games and app data. Existing unallocated space is the preferred test route. |
+| Files | Standard profile folders or eligible folders selected under Advanced. Download cloud files to Windows first. |
+| Network | Discovery and planning run offline. Additional Debian and Flathub downloads need internet access. |
+| Desktop | GNOME, GDM, Wayland support, libinput, Mesa and common graphics, sound and wireless firmware. Hardware compatibility varies. |
+
+Keep a verified external backup. **Do not proceed** with active BitLocker or device encryption, hibernation, a dirty filesystem, an unrecognized drive or an unexpected partition plan. Finish pending Windows checks and shut it down fully. Legacy BIOS installations, ARM devices, RAID/RST, Storage Spaces, dynamic disks and complex multi-boot setups are outside the current target.
+
+A virtual-machine pass does not certify a physical laptop. See [test results](progress.md), [startup help](wiki/Troubleshooting.md) and [the walkthrough](wiki/Setup-walkthrough.md).

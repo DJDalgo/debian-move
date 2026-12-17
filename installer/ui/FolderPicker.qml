@@ -12,7 +12,7 @@ Dialog {
     readonly property bool busy: setup.folderState === "scanning"
     readonly property string drive: setup.drives[driveChoice.currentIndex]?.letter || ""
     readonly property string displayedPath: drive + "\\" + path.join("\\")
-    readonly property bool selectable: path.length > 0
+    readonly property bool selectable: path.length > 0 && pathEntry.text === displayedPath
         && (path[0].toLowerCase() !== "users" || path.length > 2)
     signal pick(string drive, var path)
 

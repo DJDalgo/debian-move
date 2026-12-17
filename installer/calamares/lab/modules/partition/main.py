@@ -10,9 +10,11 @@ from installer.calamares.lab import queue
 
 def pretty_name():
     return {
-        "prepare": "Verify the Windows drive and create Debian’s partition",
+        "prepare": "Check the USB and Windows drive, then create Debian’s partition",
         "configure": "Prepare startup choices",
         "verify": "Verify both startup entries",
+        "appbridge": "Set up selected apps and copy Windows app data",
+        "restart": "Schedule the restart into Debian",
     }.get(libcalamares.job.configuration.get("phase"), "Debian Move storage checks")
 
 
@@ -20,7 +22,7 @@ def run():
     storage = libcalamares.globalstorage
     phase = libcalamares.job.configuration.get("phase")
     try:
-        queue.require_lab()
+        queue.installer_mode()
         if phase == "prepare":
             approval_digest, mounts, sharing = queue.prepare()
             storage.insert("debianMoveLabApprovalDigest", approval_digest)
@@ -37,9 +39,15 @@ def run():
             partitions = storage.value("partitions")
             root = queue.installation_root(storage.value("rootMountPoint"), partitions)
             queue.verify(root, storage.value("debianMoveLabBootFiles"), partitions[1])
+        elif phase == "appbridge":
+            root = queue.installation_root(storage.value("rootMountPoint"), storage.value("partitions"))
+            queue.install_appbridge(root, storage.value("debianMoveLabApprovalDigest"),
+                                   storage.value("username"))
+        elif phase == "restart":
+            queue.schedule_restart(storage.value("rootMountPoint"), storage.value("debianMoveLabApprovalDigest"))
         else:
             raise queue.EvidenceError("Unknown installer lab step.")
     except (queue.EvidenceError, OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         message = str(error) if isinstance(error, queue.EvidenceError) else "The expected lab records are unavailable."
-        return ("Debian Move lab stopped", message)
+        return ("Debian Move setup stopped", message)
     return None

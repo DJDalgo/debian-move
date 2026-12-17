@@ -1,0 +1,14 @@
+[Unit]
+Description=Install apps selected in Debian Move
+After=network.target
+ConditionPathExists=/var/lib/debian-move/appbridge.json
+ConditionPathExists=!/var/lib/debian-move/apps-complete
+
+[Service]
+Type=oneshot
+RuntimeDirectory=debian-move-appbridge
+TimeoutStartSec=3h
+Nice=5
+UMask=0022
+Environment=DEBIAN_FRONTEND=noninteractive
+ExecStart=/usr/bin/debian-move-appbridge --install
