@@ -4,6 +4,7 @@ cargo
 desktop-file-utils
 fonts-cantarell
 gnu-efi
+grub-common
 librsvg2-bin
 ntfs-3g-dev
 pkg-config

@@ -1,9 +1,11 @@
-# Debian Move wiki
+# Debian Move guide
 
-Debian Move helps you see how Debian could fit alongside Windows and which files and apps you could keep using. The current download is a live setup preview. It ends at **Review**.
+Start with a spare computer and a verified backup. The **1.0 test installer** can change partitions on a supported PC. Older **Setup Preview** downloads stop at **Review**.
 
-1. [Download and boot](Download-and-boot.md) covers GitHub access, checksums, virtual machines, and preparing a USB drive.
-2. [Setup walkthrough](Setup-walkthrough.md) explains the discovery, space, folders, apps, and review screens.
-3. [Troubleshooting](Troubleshooting.md) covers startup problems, missing drives or folders, and returning to Windows.
+1. [Check your computer](../supported-platforms.md) for Windows, firmware, drive and space requirements.
+2. [Download and boot](Download-and-boot.md) explains how to verify an image, make a USB and start the live desktop.
+3. [Follow the setup screens](Setup-walkthrough.md) to choose disk space, Windows folders, editing access and apps.
+4. [Check AppBridge](../appbridge.md) for app downloads, settings, game files and tasks that need your attention.
+5. [Troubleshoot startup or missing files](Troubleshooting.md) if something looks wrong.
 
-For engineering details and verification, see the [source repository documentation](https://github.com/DJDalgo/debian-move/tree/main/docs) and [test results](https://github.com/DJDalgo/debian-move/blob/main/docs/progress.md).
+[Testing notes](../../RELEASE-NOTES.md) · [Results by build](../progress.md) · [Source repository](https://github.com/DJDalgo/debian-move)

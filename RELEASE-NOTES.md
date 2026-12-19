@@ -2,6 +2,16 @@
 
 **Use a spare machine and keep a verified independent backup.** The installer can write to disk. A diagnostic preview stops at Review. Check the image name and checksum before booting.
 
+## 1.0 Test 5
+
+The test image is `debian-move-1.0-test5-amd64.iso` (2,139,226,112 bytes). Compare it with the matching `SHA256SUMS`. For this exact build, the SHA-256 is
+
+```text
+b359941171b66eeea26ada78361a7d3e729fd3c8d1f85b7deab8f09d341cb600
+```
+
+This build corrects garbled output when starting **Basic graphics** on the tested UEFI virtual display. GRUB now loads the font from its location on the live image and uses the firmware display driver on UEFI. All 572 internal file checks passed. The normal and basic options both opened the setup assistant. [See the results and limits for each build](docs/progress.md).
+
 ## What to try
 
 - Start from USB and follow the new setup assistant. Pick a Windows account, choose which original folders Debian should open and decide whether it may edit them.

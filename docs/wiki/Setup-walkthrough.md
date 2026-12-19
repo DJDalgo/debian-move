@@ -1,34 +1,48 @@
-# Setup walkthrough
+# Follow the setup screens
 
-## Check the computer
+[Prepare the USB and your backup](Download-and-boot.md) first. Boot the USB, choose **Get started**, check the drive sizes and choose **Continue**. This first check is read-only. You can choose **Try Debian** to explore the live desktop.
 
-Choose **Get started** to see what the preview detects. Choose **Plan Debian setup** to check whether it can verify Windows and propose a layout. You can choose **Try Debian** at any time to explore the live desktop.
+![Welcome screen](../assets/setup.png)
 
-## Choose space and mode
+## 1. Give Debian its own space
 
-- **Dual-Boot Mode** plans for everyday use of both Debian and Windows.
-- **Move Mode** plans for everyday use of Debian and keeps the Windows volume that contains your original files.
+- **Dual boot** keeps Debian and Windows available in the startup menu.
+- **Move to Debian** is for using Debian every day. Windows and its files stay on the drive. This option does not reclaim the Windows partition.
 
-Setup first looks for at least 32 GiB of contiguous space outside the existing partitions. In the hardware installer, choose **Resize Windows if more space is needed** to check how much space the installer can make on a supported Windows drive. Choose a size for Debian and continue through setup. The review shows any Windows resize and asks you to approve it and confirm your backup.
+Prefer an existing unallocated area of at least 32 GiB. Set **Space for Debian** and allow extra room for downloads, app settings and games. The installer formats only the new Debian partition.
 
-The installer checks the exact new size before making changes. It shortens the Windows partition in place and formats the new Debian partition. After installation, start Windows from the boot menu and let it finish checking its drive. Fully shut down Windows before returning to Debian. The Windows folders reconnect with the approved access once the filesystem passes its safety checks. AppBridge can still install apps during resize setup. App data and Steam saves stay on Windows for later import.
+If there is too little space, the hardware installer may offer **Check Windows resize options**. If it already found space, use **Need more space? Check Windows resize**. This starts a check. It can take a few minutes. The proposed Windows size appears at Review before anything is resized. Resizing is experimental. Stop if the size, layout or backup is uncertain.
 
-If Windows skips its startup check and Debian shows a reconnect message, use Windows to check the resized drive for errors. [Microsoft disk check instructions](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/chkdsk)
+If you used the graphics fallback, check **Start with basic graphics**. It uses `nomodeset` and may limit gestures and acceleration.
 
-If the live installer had to use basic graphics, setup selects **Start Debian with basic graphics by default**. You can choose a normal Debian boot from the installed startup menu. If the screen freezes with normal graphics, choose **Debian (basic graphics)**.
+With one eligible profile, **Review defaults** takes you straight to the review screen. This selects the standard folders **with editing enabled**, recommended apps and supported data. You can change these choices at Review. Otherwise select **Choose folders**.
 
-## Choose folders
+## 2. Choose your Windows folders
 
-Select the Windows account and the standard folders you want to review. Open **Advanced options → Browse Windows folders** to select an eligible drive by letter, browse to a directory, and choose **Add this folder**. You can also enter the full path with the exact folder spelling. Eligible shares are personal data on verified internal NTFS drives. Protected Windows folders, other users' profiles, and links outside the selected folder are excluded.
+![Windows folder choices](../assets/folders.png)
 
-Read-only is the default. **Allow editing these files from Debian** records permission to edit in the plan. With the installed sharing service, an edit, rename, or deletion changes the original file on NTFS. A writable share requires a full Windows shutdown and a successful filesystem safety check.
+1. Select the Windows account and the folders you want. Check **Allow editing from Debian** carefully. It can be on by default in the installer. Turn it off for read-only access.
+2. Select **Use these as my Debian folders** to open Windows Documents from Debian Documents and do the same for other selected standard folders. Existing nonempty Debian folders stay intact. Find all connected shares under **Windows Files**.
+3. For additional folders, open **Advanced → Add a folder**. Choose a detected drive, browse or enter the path, then select **Add this folder**. The installer excludes whole drives, protected directories, other profiles and overlapping selections.
 
-Select **Use Windows folders as my Debian folders** to connect selected standard folders such as Documents and Pictures to the matching folders in Home. They follow your read or write choice. Existing Debian folders that contain files are preserved. All shares also appear under **Windows Files** when the Windows drive is available.
+**These are the original files.** Editing or deleting a shared file affects both systems. It is not a second copy or a backup. If a folder is unavailable, check [how to reconnect it](Troubleshooting.md).
 
-## Choose apps
+## 3. Choose apps for Debian
 
-Search for detected Windows apps by name or filter to Linux versions and alternatives. Each choice shows its source, Debian or Flathub, and each alternative shows which Windows app it replaces. Select the Flathub apps you want individually. In the installation-enabled image, you can also copy supported app data and choose **Move Gaming** when Steam is detected. After setup, open **AppBridge** in Debian to see which apps installed and where your copied data is stored. [AppBridge and Move Gaming guide](../appbridge.md)
+Use **Native** for Linux versions, **Alternatives** for replacements and **Check first** for suggestions requiring your judgment. For an unmatched Windows program, open **No match → Find app**. You can select a different package with **Change**.
 
-## Review the plan
+Review **Bring my app data**. If Steam was detected, select Steam and **Move Gaming** to include the default library and local saves. These are one-time copies. Check [the list of supported data](../appbridge.md) before relying on an import. Choose **Review plan**.
 
-Check the mode, Debian space, exact folder paths, access choice, and app list. Use **Back** to revise your choices. The diagnostic preview stops here. The installation-enabled build prompts for a Debian account and schedules a restart after completing setup and unmounting the installed system. You can also restart from the finish screen. If the computer starts the USB again, remove it and select Debian from the computer's boot menu. [Verification notes](../progress.md)
+## 4. Review your setup plan
+
+Check the drive, Windows and Debian sizes, folder paths, editing access, package sources and imports. Use **Edit** or **Back** to make changes. The diagnostic image ends here.
+
+On a spare PC or disposable Windows VM, confirm your backup only after you have verified it. The hardware installer shows **Install Debian** or asks for separate approval to **Resize and install**. Create your Debian account in the installer. Wait for successful completion and the automatic restart. Remove the USB as the computer restarts.
+
+## First startup
+
+- **If Windows was resized**, select Windows first with **W** in GRUB. Let Windows finish checking the drive. Save your work, shut Windows down fully and start Debian. The sharing and import services wait until the volume passes safety checks.
+- **If you used existing unallocated space**, select Debian and sign in. Open **AppBridge** to check downloads, data imports, folders and the startup menu. Connect to the internet for package downloads.
+- Try a small disposable file in a shared folder before working with important originals. For editable shares, check it from each OS after a full shutdown. Keep your separate backup.
+
+[Startup and file troubleshooting](Troubleshooting.md) · [Results and remaining limits](../progress.md)

@@ -1,5 +1,12 @@
 # Development progress
 
+## 1.0 Test 5 · 19 December 2026
+
+- [GitHub's Debian 13 checks](https://github.com/DJDalgo/debian-move/actions/runs/50110500198) passed for `5eb335c`. Locally, formatting, Clippy, the locked offline build, 22 Rust tests and both offscreen Qt suites passed. Setup passed 25 of 26 with one Linux-only skip. AppBridge passed 15 of 20 with five platform or fixture skips.
+- Test 4 SHA-256 `a9609b10c9f0ac9377504f4b8ac443193711d6a33f4ebeac5e51ee04bc60d641`. The guest verified all 572 internal hashes, the hybrid GPT, UEFI and BIOS boot records, and the installer layer. The exported copy matched the build. Basic graphics on QEMU standard VGA reproduced garbled output. GRUB failed to locate `fonts/unicode.pf2` and selected its fallback video stack.
+- Test 5 SHA-256 `b359941171b66eeea26ada78361a7d3e729fd3c8d1f85b7deab8f09d341cb600`. The boot configuration now loads the bundled `/boot/grub/unicode.pf2` and selects firmware graphics on UEFI. The local test ISO replaced that configuration and updated its manifest in Test 4. A byte comparison found no other changes. All 572 internal hashes and the exported ISO checksum matched. Both boot choices reached the assistant at 1280 × 800. Basic graphics stopped safely at setup on a blank NVMe fixture, while normal startup detected Windows 11 and 60 GiB of available space on a separate SATA overlay.
+- The previous Test 3 resize run reached a restart and Windows Boot Manager. Its disposable overlay was unavailable after the interruption. No Windows desktop or post-resize file check is claimed for that run.
+
 ## 1.0 test builds · 17 December 2026
 
 These are separate checkpoints. Tests use synthetic inputs or isolated QEMU guests with local virtual disks.

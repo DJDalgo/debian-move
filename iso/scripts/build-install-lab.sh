@@ -136,6 +136,12 @@ xorriso -osirrox on -indev "$base" \
     -extract /boot/grub/grub.cfg "$work/original-grub.cfg" \
     -extract /sha256sum.txt "$work/original-sha256sum.txt"
 install -d "$work/boot/grub/move" "$work/live"
+# Use the font shipped at the root of Debian Live's GRUB directory. A failed
+# default-font lookup otherwise loads all_video, which can reprogram QEMU VGA
+# behind UEFI's back and leave a scrambled framebuffer with nomodeset.
+grep -Eq '^[0-9a-f]{64}  \./boot/grub/unicode\.pf2$' "$work/original-sha256sum.txt"
+install -m 0644 "$repo/iso/scripts/grub-display.cfg" "$work/boot/grub/config.cfg"
+grub-script-check "$work/boot/grub/config.cfg"
 install -m 0644 "$source/grub-live-theme.txt" "$work/boot/grub/move/theme.txt"
 install -m 0644 "$project/installer/calamares/lab/"{selection_c,selection_w,move-logo}.png "$work/boot/grub/move/"
 awk '
@@ -184,11 +190,13 @@ mv -- "$work/filesystem.module" "$work/installer-lab.squashfs" "$work/live/"
     cd -- "$work"
     # xorriso updates the BIOS boot image's embedded sector addresses on replay.
     # The outer ISO checksum covers that image, and this one verifies the files used by Debian Live.
-    awk '$2 != "./boot/grub/grub.cfg" && $2 != "./boot/grub/grub_eltorito" &&
+    awk '$2 != "./boot/grub/grub.cfg" && $2 != "./boot/grub/config.cfg" &&
+         $2 != "./boot/grub/grub_eltorito" &&
          $2 != "./live/installer-lab.squashfs" && $2 != "./live/filesystem.module"' original-sha256sum.txt
-    sha256sum ./boot/grub/grub.cfg ./boot/grub/move/* ./live/filesystem.module ./live/installer-lab.squashfs
+    sha256sum ./boot/grub/{config,grub}.cfg ./boot/grub/move/* ./live/filesystem.module ./live/installer-lab.squashfs
 ) > "$work/sha256sum.txt"
 xorriso -indev "$base" -outdev "$work/image.iso" -boot_image any replay \
+    -map "$work/boot/grub/config.cfg" /boot/grub/config.cfg \
     -map "$work/boot/grub/grub.cfg" /boot/grub/grub.cfg \
     -map "$work/boot/grub/move" /boot/grub/move \
     -map "$work/sha256sum.txt" /sha256sum.txt \

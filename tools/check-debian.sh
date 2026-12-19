@@ -13,6 +13,7 @@ python3 -m unittest discover -s tests/apps
 python3 -m unittest discover -s tests/setup
 python3 tests/ui/smoke.py --cli target/debug/debian-move
 python3 tests/ui/dashboard.py
+grub-script-check iso/scripts/grub-display.cfg
 shellcheck iso/scripts/build{,-install-lab}.sh tests/vm/boot-uefi.sh \
     iso/live-build/config/hooks/normal/0900-debian-move.hook.chroot tools/check-debian.sh
 desktop-file-validate iso/live-build/config/includes.chroot/{etc/xdg/autostart,usr/share/applications}/debian-move.desktop \

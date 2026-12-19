@@ -4,19 +4,14 @@ Use a disposable Debian 13 amd64 guest for Linux and image-build testing. Develo
 
 ```sh
 sudo apt-get update
-sudo apt-get install build-essential ca-certificates cargo rustc rustfmt rust-clippy \
-  shellcheck desktop-file-utils fonts-cantarell python3-pyside6.qtquick python3-pyside6.qttest \
-  qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript \
-  qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
-  qml6-module-qtquick-templates qml6-module-qtquick-window qt6-qpa-plugins
-
-cargo fmt --all -- --check
-cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo test --locked --workspace
-cargo build --locked -p move-cli
-python3 tests/ui/smoke.py --cli target/debug/debian-move
+sudo xargs -a tools/debian-ci-packages.txt apt-get install -y --no-install-recommends
+bash tools/check-debian.sh
 python3 installer/ui/main.py --cli target/debug/debian-move
 ```
+
+The check script uses the same package list as [GitHub Actions](../.github/workflows/verify.yml) and [Salsa](../.gitlab-ci.yml). It runs Rust formatting, Clippy, workspace tests, setup and AppBridge tests, both offscreen Qt suites, GRUB syntax and shell checks, then builds the EFI and NTFS helpers and renders the icon. The optional native registry test needs a disposable empty hivex sample. Never use a user's registry.
+
+To work offline, cache the locked Rust dependencies in the guest once with `cargo fetch --locked` and set `CARGO_NET_OFFLINE=true` before running the checks. The [image builder](../iso/README.md) separately needs a package mirror. Keep generated images, writable overlays and VM logs under ignored build directories.
 
 On Windows use `target/debug/debian-move.exe` and Python with PySide6 6.8.2.1. The GUI starts in synthetic mode unless the caller explicitly supplies `--live`. The fixtures use an object with `schema_version`, a `firmware` enum and an `lsblk` object with `blockdevices`. See [the GPT fixture](../tests/fixtures/basic-gpt.json) for the input layout.
 
