@@ -1,4 +1,4 @@
-use crate::folders::{directory, open_named};
+use crate::folders::{directory, ntfs_flags, open_named};
 use regex::Regex;
 use serde::Deserialize;
 use std::ffi::{CString, OsStr};
@@ -19,6 +19,7 @@ pub struct Request {
     depth: usize,
     count: usize,
     min_free: u64,
+    ntfs: bool,
 }
 
 fn component(name: &str) -> bool {
@@ -73,6 +74,7 @@ struct CopyTree<'a> {
     pattern: Regex,
     depth: usize,
     remaining: usize,
+    ntfs: bool,
     min_free: u64,
 }
 
@@ -120,6 +122,9 @@ impl CopyTree<'_> {
                 {
                     return Err(SOURCE);
                 }
+                if self.ntfs {
+                    ntfs_flags(&child)?;
+                }
                 if after.is_dir() {
                     copied += self.visit(&child, path)?;
                 } else {
@@ -162,6 +167,9 @@ pub fn copy(source: RawFd, destination: RawFd, request: Request) -> Result<usize
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(0),
             Err(_) => return Err(SOURCE),
         };
+        if request.ntfs {
+            ntfs_flags(&source)?;
+        }
         if source.metadata().map_err(|_| SOURCE)?.dev() != device {
             return Err(SOURCE);
         }
@@ -172,6 +180,7 @@ pub fn copy(source: RawFd, destination: RawFd, request: Request) -> Result<usize
         pattern,
         depth: request.depth,
         remaining: request.count,
+        ntfs: request.ntfs,
         min_free: request.min_free,
     }
     .visit(&source, &mut Vec::new())

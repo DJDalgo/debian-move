@@ -1,23 +1,46 @@
-"""Probe NTFS and verify a resize on the tagged disposable Windows fixture."""
+"""Resize a verified Windows volume as part of an approved installation."""
 
-import argparse
-import json
 import os
 import struct
-import sys
-from pathlib import Path
+import subprocess
 
-from installer.assessment.live import BASIC_DATA, MAX_RESULT, NTFS_RESIZE as NTFSRESIZE, parse_resize_info
+from apps import diagnostics
+from installer.assessment.live import ENVIRONMENT, NTFS_CHECK
+from installer.assessment.ntfs import refusal_code
+
+from installer.assessment.ntfs import NTFS_RESIZE, ResizeRefused, simulate_resize
 from installer.assessment.runtime import verified_volume
 from installer.assessment.windows import EvidenceError
 from installer.calamares.handoff import partitions_after_resize
 from installer.calamares.lab.gpt import SFDISK, WRITE_OPTIONS, geometry, verified_geometry
-from installer.calamares.lab.queue import DISK, LAB, PROJECT, assessment, require_lab, run
-
-GIB = 1024**3
+from installer.calamares.lab.queue import LAB, run, verify_ntfs
 
 
-def resize_windows(plan, target, device):
+def ntfs_size(device, sector, limit):
+    with device.open("rb") as stream:
+        boot = stream.read(512)
+    if (len(boot) != 512 or boot[3:11] != b"NTFS    " or boot[510:512] != b"\x55\xaa"
+            or struct.unpack_from("<H", boot, 11)[0] != sector):
+        raise ResizeRefused("R09")
+    actual = (struct.unpack_from("<Q", boot, 40)[0] + 1) * sector
+    if not sector < actual <= limit:
+        raise ResizeRefused("R09")
+    return actual
+
+
+def resize_tool(argv):
+    # Private in-memory live logs retain both streams. The opt-in ZIP exports only categories.
+    process = subprocess.run(argv, input=b"y\n", stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             env=ENVIRONMENT, timeout=None, check=False)
+    for name in ("stdout", "stderr"):
+        with (LAB / ("ntfsresize." + name)).open("xb") as file:
+            file.write(getattr(process, name))
+    diagnostics.record("resize", "failed" if process.returncode else "ok", process.returncode, device="windows")
+    if process.returncode or b"ERROR:" in process.stdout + process.stderr:
+        raise ResizeRefused(refusal_code(process.stdout + process.stderr))
+
+
+def resize_windows(plan, target, device, transaction=None):
     """Apply the Windows change from an already revalidated Move Core plan."""
     partitions = partitions_after_resize(plan)
     resize = plan["windows_shrink"]
@@ -40,16 +63,34 @@ def resize_windows(plan, target, device):
     if verified_volume(identity) != device or run(["/usr/sbin/blockdev", "--getsize64", device]).strip() != old_size:
         raise EvidenceError("The Windows volume changed before its resize.")
 
+    def recheck_windows():
+        try:
+            if target != target.identify(preserved, run) or geometry(target.path) != before:
+                raise EvidenceError("The disk changed during the Windows resize checks.")
+            target.check_partition(uuid, device)
+            if (verified_volume(identity) != device
+                    or run(["/usr/sbin/blockdev", "--getsize64", device]).strip() != old_size):
+                raise EvidenceError("The Windows volume changed before its resize.")
+        except (OSError, EvidenceError) as error:
+            raise ResizeRefused("R11") from error
+        verify_ntfs(device)
+
     partition_command = [SFDISK, *WRITE_OPTIONS, "-N", number, target.path]
     partition_input = f"size={resize['new_sectors']}\n".encode("ascii")
-    resize_command = [NTFSRESIZE, "--no-progress-bar", "--size", str(new_size), device]
+    resize_command = [NTFS_RESIZE, "--no-progress-bar", "--size", str(new_size), device]
     run([*partition_command, "--no-act"], payload=partition_input, timeout=90)
-    run([*resize_command, "--no-action"], timeout=300)
-
-    if target != target.identify(preserved, run) or geometry(target.path) != before:
-        raise EvidenceError("The disk changed during the Windows resize checks.")
-    target.check_partition(uuid, device)
-    run([PROJECT / "bin/debian-move-ntfs-check", device])
+    # Even --no-act can issue BLKRRPART. The partition node and its by-partuuid
+    # link briefly disappear while udev handles the remove/add events.
+    try:
+        run(["/usr/bin/udevadm", "settle", "--timeout=30"], timeout=35)
+    except EvidenceError as error:
+        raise ResizeRefused("R11") from error
+    recheck_windows()
+    simulated = simulate_resize(device, resize["original_sectors"] * sector_bytes, new_size, sector_bytes)
+    recheck_windows()
+    if transaction is None or transaction.value["original_ntfs_bytes"] != ntfs_size(
+            device, sector_bytes, int(old_size)):
+        raise EvidenceError("The reviewed filesystem size or recovery journal changed.")
     with (LAB / f"resize-started-{preserved['uuid']}").open("x", encoding="ascii") as marker:
         marker.write(f"{uuid} {new_size}\n")
         marker.flush()
@@ -57,16 +98,20 @@ def resize_windows(plan, target, device):
 
     try:
         # A long relocation must finish without a process timeout interrupting NTFS writes.
-        run(resize_command, payload=b"y\n", timeout=None)
+        transaction.update("shrinking")
+        recheck_windows()
+        resize_tool(resize_command)
         if target != target.identify(preserved, run) or geometry(target.path) != before:
             raise EvidenceError("The partition table changed while NTFS was resized.")
         target.check_partition(uuid, device)
-        with device.open("rb") as volume:
-            boot = volume.read(512)
-        if (len(boot) != 512 or boot[3:11] != b"NTFS    "
-                or struct.unpack_from("<H", boot, 11)[0] != sector_bytes
-                or not 0 < struct.unpack_from("<Q", boot, 40)[0] * sector_bytes < new_size):
+        if ntfs_size(device, sector_bytes, int(old_size)) != simulated or simulated > new_size:
             raise EvidenceError("The resized filesystem does not fit the approved Windows partition.")
+        transaction.update("shrunk", ntfs_bytes=simulated)
+        transaction.update("changing_table")
+        target.check_partition(uuid, device)
+        if (target.identify(preserved, run) != target or geometry(target.path) != before
+                or verified_volume(identity) != device or ntfs_size(device, sector_bytes, int(old_size)) != simulated):
+            raise EvidenceError("The Windows volume changed before updating the partition table.")
         run(partition_command, payload=partition_input, timeout=None)
         run(["/usr/bin/udevadm", "settle"])
         expected = dict(before, partitions=[
@@ -77,120 +122,18 @@ def resize_windows(plan, target, device):
         if (geometry(target.path) != expected or verified_volume(identity) != device
                 or run(["/usr/sbin/blockdev", "--getsize64", device]).strip() != str(new_size).encode("ascii")):
             raise EvidenceError("The new partition table does not match the reviewed Windows resize.")
-    except (EvidenceError, OSError) as error:
-        raise EvidenceError("Windows resizing stopped after changes began. Start Windows and check its drive "
+        if ntfs_size(device, sector_bytes, new_size) != simulated:
+            raise ResizeRefused("R09")
+        health = subprocess.run([NTFS_CHECK, device], stdin=subprocess.DEVNULL, capture_output=True,
+                                env=ENVIRONMENT, timeout=90, check=False)
+        diagnostics.record("windows_check", "needs_windows" if health.returncode == 3 else
+                           "ok" if not health.returncode else "blocked", health.returncode, device="windows")
+        if health.returncode not in (0, 3):
+            raise EvidenceError("The resized volume needs a manual Windows check.")
+        transaction.update("prepared", verify_windows=health.returncode == 3)
+    except (EvidenceError, OSError, subprocess.SubprocessError) as error:
+        transaction.fail(error.code if isinstance(error, ResizeRefused) else "resize")
+        detail = str(error) + " " if isinstance(error, EvidenceError) else ""
+        raise EvidenceError(detail + "Windows resizing stopped after changes began. Start Windows and check its drive "
                             "before attempting another Debian installation.") from error
     return partitions
-
-
-def probe(evidence):
-    if not evidence["layout_complete"] or len(evidence["windows"]) != 1:
-        raise EvidenceError("A single Windows installation on a verified drive is required.")
-    windows = evidence["windows"][0]
-    disks = [disk for disk in evidence["disks"] if disk["uuid"] == windows["disk_uuid"]]
-    if len(disks) != 1 or disks[0]["name"] != Path(DISK).name:
-        raise EvidenceError("The verified Windows installation is outside the disposable fixture.")
-    disk = disks[0]
-    matching = [part for part in disk["partitions"] if part["uuid"] == windows["system_uuid"]]
-    if (len(matching) != 1 or not disk["writable"] or disk["removable"]
-            or disk["sector_bytes"] not in (512, 4096) or any(p["in_use"] for p in disk["partitions"])):
-        raise EvidenceError("The Windows fixture geometry or mount state cannot be verified.")
-    partition = matching[0]
-    if partition["type_uuid"] != BASIC_DATA or partition["filesystem"] != "ntfs":
-        raise EvidenceError("The Windows fixture partition must contain plain NTFS.")
-    identity = {"partition_uuid": partition["uuid"], "filesystem_uuid": partition["filesystem_uuid"]}
-    path = verified_volume(identity)
-    if path != Path(f"{DISK}3"):
-        raise EvidenceError("The lab expects Windows in partition three of the disposable image.")
-    run([PROJECT / "bin/debian-move-ntfs-check", path])
-    device_bytes = disk["sector_bytes"] * partition["sectors"]
-    output = run([NTFSRESIZE, "--info", "--no-progress-bar", path], timeout=300)
-    minimum = parse_resize_info(output, device_bytes)
-    return {**identity, "disk_uuid": disk["uuid"], "device_bytes": device_bytes, "minimum_bytes": minimum}
-
-
-def proof_plan(remaining_gib):
-    evidence = assessment()["evidence"]
-    resize = probe(evidence)
-    before = geometry()
-    new_bytes = remaining_gib * GIB
-    if not max(32 * GIB, resize["minimum_bytes"] + 8 * GIB) <= new_bytes < resize["device_bytes"]:
-        raise EvidenceError("The proposed Windows size is outside the verified capacity with headroom.")
-    system = [row for row in before["partitions"] if row["uuid"].lower() == resize["partition_uuid"]]
-    if (before["id"].lower() != resize["disk_uuid"] or len(system) != 1
-            or system[0]["node"] != f"{DISK}3"
-            or system[0]["size"] * before["sectorsize"] != resize["device_bytes"]):
-        raise EvidenceError("The partition table changed while checking NTFS.")
-    run([NTFSRESIZE, "--no-action", "--no-progress-bar", "--size", str(new_bytes), system[0]["node"]], timeout=300)
-    return {"schema_version": 1, "remaining_gib": remaining_gib, "ntfs_resize": resize, "before": before}
-
-
-def apply_proof(review):
-    if (not isinstance(review, dict) or type(review.get("remaining_gib")) is not int
-            or not 32 <= review["remaining_gib"] <= 112 or proof_plan(review["remaining_gib"]) != review):
-        raise EvidenceError("The fresh read-only resize plan differs from the reviewed proof.")
-    if geometry() != review["before"]:
-        raise EvidenceError("The Windows table changed before the test write.")
-    path = verified_volume(review["ntfs_resize"])
-    run([PROJECT / "bin/debian-move-ntfs-check", path])
-    # A restart must use a new disposable overlay, even when the command fails.
-    with (LAB / "resize-proof-started.json").open("x", encoding="utf-8") as record:
-        json.dump(review, record)
-        record.flush()
-        os.fsync(record.fileno())
-    target = review["remaining_gib"] * GIB
-    run([NTFSRESIZE, "--no-progress-bar", "--size", str(target), path], payload=b"y\n", timeout=600)
-    with path.open("rb") as volume:
-        boot = volume.read(512)
-    sector_bytes = review["before"]["sectorsize"]
-    if (len(boot) != 512 or boot[3:11] != b"NTFS    " or struct.unpack_from("<H", boot, 11)[0] != sector_bytes
-            or not 0 < struct.unpack_from("<Q", boot, 40)[0] * sector_bytes < target
-            or geometry() != review["before"]):
-        raise EvidenceError("The resized NTFS filesystem or original partition table could not be verified.")
-    require_lab()
-    new_sectors = target // sector_bytes
-    run([SFDISK, *WRITE_OPTIONS, "-N", "3", DISK],
-        payload=f"size={new_sectors}\n".encode("ascii"), timeout=90)
-    run(["/usr/bin/udevadm", "settle"])
-    expected = dict(review["before"], partitions=[
-        dict(row, size=new_sectors) if row["node"] == str(path) else row
-        for row in review["before"]["partitions"]
-    ])
-    if geometry() != expected:
-        raise EvidenceError("The resulting table differs from the approved partition-length change.")
-    # ntfsresize schedules a Windows consistency check. Leave the volume untouched.
-    print("The reviewed Windows fixture partition was shortened. Windows must now complete its disk check.")
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    action = parser.add_mutually_exclusive_group(required=True)
-    action.add_argument("--probe", action="store_true", help="Print assessment with verified NTFS limits")
-    action.add_argument("--proof-gib", type=int, help="Dry-run an exact Windows partition size in the lab")
-    action.add_argument("--apply-proof", action="store_true", help="Apply a reviewed fixture proof from stdin")
-    parser.add_argument("--backup-acknowledged", action="store_true", help="Confirm the disposable backing image is retained")
-    args = parser.parse_args()
-    try:
-        require_lab()
-        if args.probe:
-            report = assessment()["evidence"]
-            report["ntfs_resize"] = probe(report)
-            print(json.dumps(report))
-        elif args.proof_gib is not None:
-            if not 32 <= args.proof_gib <= 112:
-                raise EvidenceError("Choose between 32 and 112 GiB for the fixture.")
-            print(json.dumps(proof_plan(args.proof_gib), indent=2))
-        elif args.backup_acknowledged:
-            data = sys.stdin.buffer.read(MAX_RESULT + 1)
-            if len(data) > MAX_RESULT:
-                raise EvidenceError("The reviewed resize record is too large.")
-            apply_proof(json.loads(data))
-        else:
-            raise EvidenceError("The fixture resize requires an explicit backup acknowledgement.")
-    except (EvidenceError, KeyError, OSError, TypeError, ValueError) as error:
-        parser.exit(3, str(error) + "\n" if isinstance(error, EvidenceError)
-                    else "Could not verify the disposable resize record.\n")
-
-
-if __name__ == "__main__":
-    main()

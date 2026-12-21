@@ -14,6 +14,8 @@ mod appbridge;
 #[cfg(target_os = "linux")]
 mod folders;
 mod handoff;
+#[cfg(any(target_os = "linux", test))]
+mod package_health;
 mod preferences;
 
 const DEFAULT_FIXTURE: &[u8] = include_bytes!("../../../tests/fixtures/basic-gpt.json");

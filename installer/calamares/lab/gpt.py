@@ -8,15 +8,17 @@ from pathlib import Path
 from uuid import uuid4
 
 from installer.assessment.windows import EvidenceError
+from installer.assessment.region import extent
+from installer.calamares.lab.signatures import prepare_region
 from installer.assessment.live import ENVIRONMENT
-from installer.calamares.lab.queue import DISK, require_lab, run
+from installer.calamares.lab.queue import run
 
 SFDISK = "/usr/sbin/sfdisk"
 LINUX_TYPE = "0fc63daf-8483-4772-8e79-3d69d8477de4"
 WRITE_OPTIONS = ("--lock=yes", "--wipe", "never", "--wipe-partitions", "never")
 
 
-def geometry(disk=DISK):
+def geometry(disk):
     run([SFDISK, "--verify", disk])
     return json.loads(run([SFDISK, "--json", disk]))["partitiontable"]
 
@@ -62,11 +64,9 @@ def check_empty_extent(disk, first, length, sector_bytes):
         raise EvidenceError("Setup could not confirm that the proposed space is unused.")
 
 
-def allocate_debian(plan, *, target=None, preserved_partitions=None):
+def allocate_debian(plan, *, target, preserved_partitions=None, transaction=None, consent=None):
     """Create and format only the reviewed Linux partition."""
-    if target is None:
-        require_lab()
-    disk = target.path if target else DISK
+    disk = target.path
     preserve = plan["preserve"]
     if preserved_partitions is not None:
         preserve = dict(preserve, partitions=preserved_partitions)
@@ -77,13 +77,22 @@ def allocate_debian(plan, *, target=None, preserved_partitions=None):
             or not before["firstlba"] <= first <= first + length - 1 <= before["lastlba"]
             or any(first < row["start"] + row["size"] and row["start"] < first + length for row in rows)):
         raise EvidenceError("The new Debian partition would overlap an existing partition.")
+    if transaction is None:
+        raise EvidenceError("A verified recovery record is required before partition creation.")
+
+    def revalidate():
+        if target != target.identify(preserve, run) or geometry(disk) != before:
+            raise EvidenceError("The selected drive changed while checking the proposed space.")
+
     uuid = str(uuid4())
-    if target is not None:
-        check_empty_extent(disk, first, length, preserve["sector_bytes"])
-        if target != target.identify(preserve, run):
-            raise EvidenceError("The reviewed installation drive changed before partitioning.")
-        if geometry(disk) != before:
-            raise EvidenceError("The drive layout changed while checking the proposed space.")
+    selected = extent(preserve, first, length)
+    prepare_region(target, preserve, selected, consent, transaction, revalidate)
+    transaction.update("creating", root=uuid)
+    check_empty_extent(disk, first, length, preserve["sector_bytes"])
+    if target != target.identify(preserve, run):
+        raise EvidenceError("The reviewed installation drive changed before partitioning.")
+    if geometry(disk) != before:
+        raise EvidenceError("The drive layout changed while checking the proposed space.")
     run([SFDISK, *WRITE_OPTIONS, "--append", disk],
         payload=f"start={first},size={length},type={LINUX_TYPE},uuid={uuid}\n".encode("ascii"), timeout=None)
     run(["/usr/bin/udevadm", "settle"])
@@ -93,15 +102,25 @@ def allocate_debian(plan, *, target=None, preserved_partitions=None):
             or new[0]["start"] != first or new[0]["size"] != length
             or new[0]["type"].lower() != LINUX_TYPE or new[0]["uuid"].lower() != uuid):
         raise EvidenceError("Could not verify creation of the one approved Linux partition.")
+    transaction.update("created")
     link = Path("/dev/disk/by-partuuid") / uuid
-    if target is not None:
-        target.check_partition(uuid, new[0]["node"])
-        signatures = json.loads(run(["/usr/sbin/wipefs", "--no-act", "--json", link]))["signatures"]
-        if signatures:
-            raise EvidenceError("The new partition contains older filesystem data. Debian did not format it.")
+    target.check_partition(uuid, new[0]["node"])
+    signatures = json.loads(run(["/usr/sbin/wipefs", "--no-act", "--json", link]))["signatures"]
+    if signatures:
+        raise EvidenceError("The new partition contains older filesystem data. Debian did not format it.")
     if (link.resolve(strict=True) != Path(new[0]["node"]) or not stat.S_ISBLK(link.stat().st_mode)
             or run(["/usr/sbin/blockdev", "--getsize64", link]).strip()
             != str(length * preserve["sector_bytes"]).encode("ascii")):
         raise EvidenceError("The new Debian partition has an unexpected device identity or size.")
-    run(["/usr/sbin/mkfs.ext4", link], timeout=180)
+    transaction.update("formatting")
+    target.check_partition(uuid, new[0]["node"])
+    if (target != target.identify(preserve, run) or geometry(disk) != after
+            or json.loads(run(["/usr/sbin/wipefs", "--no-act", "--json", link]))["signatures"]):
+        raise EvidenceError("The newly created partition changed before formatting.")
+    run(["/usr/sbin/mkfs.ext4", link], timeout=None)
     run(["/usr/bin/udevadm", "settle"])
+    target.check_partition(uuid, new[0]["node"])
+    if (geometry(disk) != after
+            or run(["/usr/sbin/blkid", "--probe", "-s", "TYPE", "-o", "value", link]).strip() != b"ext4"):
+        raise EvidenceError("The new Debian filesystem could not be verified.")
+    transaction.update("formatted")

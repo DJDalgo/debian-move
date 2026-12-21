@@ -25,6 +25,7 @@ MoveShell {
     }
     function toStep(i) {
         if (locked || i >= current) return
+        if (showSetup && setupPage.retryScan && i >= 2) i = 1
         showSetup = i >= 2
         showDiscovery = i >= 1
         if (i >= 2) setupPage.step = i-2

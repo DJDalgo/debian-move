@@ -14,13 +14,15 @@ def pretty_name():
         "configure": "Prepare startup choices",
         "verify": "Verify both startup entries",
         "appbridge": "Set up selected apps and copy Windows app data",
-        "restart": "Schedule the restart into Debian",
+        "restart": "Finish setup and prepare startup choices",
     }.get(libcalamares.job.configuration.get("phase"), "Debian Move storage checks")
 
 
 def run():
     storage = libcalamares.globalstorage
     phase = libcalamares.job.configuration.get("phase")
+    step = phase if phase in queue.diagnostics.OPERATIONS else "unknown"
+    queue.diagnostics.record(step, "started")
     try:
         queue.installer_mode()
         if phase == "prepare":
@@ -49,5 +51,7 @@ def run():
             raise queue.EvidenceError("Unknown installer lab step.")
     except (queue.EvidenceError, OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         message = str(error) if isinstance(error, queue.EvidenceError) else "The expected lab records are unavailable."
+        queue.diagnostics.record(step, "failed", -1)
         return ("Debian Move setup stopped", message)
+    queue.diagnostics.record(step, "ok")
     return None

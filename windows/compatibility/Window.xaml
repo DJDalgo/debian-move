@@ -1,0 +1,110 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Debian Move  ·  Windows Compatibility" Width="992" Height="706"
+        MinWidth="780" MinHeight="540" WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI" FontSize="14" TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True" Foreground="#182236" Background="#F4F6F9">
+  <Window.Resources>
+    <Style TargetType="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="Foreground" Value="#22314A"/>
+      <Setter Property="BorderBrush" Value="#CED6E2"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="MinHeight" Value="41"/>
+      <Setter Property="Padding" Value="16,8"/>
+      <Setter Property="Margin" Value="0,0,9,8"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Surface" CornerRadius="7" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                RecognizesAccessKey="True"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Surface" Property="Opacity" Value=".84"/>
+                <Setter TargetName="Surface" Property="BorderBrush" Value="#AE1749"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".68"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value=".52"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Surface" Property="BorderBrush" Value="#418CE8"/>
+                <Setter TargetName="Surface" Property="BorderThickness" Value="2"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Nav" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="Foreground" Value="#D5DFEC"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="Padding" Value="12,12"/>
+      <Setter Property="Margin" Value="0,2,0,2"/>
+    </Style>
+  </Window.Resources>
+  <Grid Background="#F4F6F9">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="222"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Border Background="#142238" Padding="18,29,18,24">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Orientation="Horizontal" Margin="9,0,0,7">
+          <Viewbox Width="34" Height="34" Margin="0,0,10,0">
+            <Canvas Width="25" Height="24">
+              <Path Fill="#FFB9AA" Data="M1 4 H9 L15 12 9 20 H1 L7 12 Z"/>
+              <Path Fill="#FB5D8A" Data="M11 4 H18 L24 12 18 20 H11 L17 12 Z"/>
+            </Canvas>
+          </Viewbox>
+          <TextBlock Text="Debian Move" VerticalAlignment="Center" FontSize="19" FontWeight="SemiBold" Foreground="White"/>
+        </StackPanel>
+        <TextBlock Grid.Row="1" Text="Windows Compatibility" Foreground="#BECBDC" Margin="9,3,0,35" FontSize="13"/>
+        <StackPanel Grid.Row="2" x:Name="Navigation">
+          <Button x:Name="Nav0" Style="{StaticResource Nav}" Content="01     Check this PC"/>
+          <Button x:Name="Nav1" Style="{StaticResource Nav}" Content="02     Make a USB"/>
+          <Button x:Name="Nav2" Style="{StaticResource Nav}" Content="03     Before you boot"/>
+          <Border Height="1" Background="#34465E" Margin="12,19,12,16"/>
+          <TextBlock Margin="12,0,0,9" FontSize="11" Foreground="#A1B2CC" Text="AFTER INSTALLATION" FontWeight="Bold"/>
+          <Button x:Name="Nav3" Style="{StaticResource Nav}" Content="04     Verify Windows"/>
+        </StackPanel>
+        <StackPanel Grid.Row="3" Margin="10,0,8,2">
+          <TextBlock FontWeight="SemiBold" Foreground="White" Text="Keep a separate backup"/>
+          <TextBlock Margin="0,5,0,20" FontSize="13" Foreground="#C3CFE0" Text="Save important files somewhere other than the USB or this PC."/>
+          <TextBlock x:Name="Build" FontSize="12" Foreground="#ADBED4"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <Grid Grid.Column="1">
+      <Grid.RowDefinitions>
+        <RowDefinition/><RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="34,27,31,16">
+        <StackPanel>
+          <TextBlock x:Name="Eyebrow" FontSize="12" Foreground="#A71849" FontWeight="Bold" Margin="1,0,0,5"/>
+          <TextBlock x:Name="Heading" FontSize="29" FontWeight="SemiBold" Margin="0,0,0,6"/>
+          <TextBlock x:Name="Intro" FontSize="15" Foreground="#45546B" LineHeight="22" Margin="0,0,0,20"/>
+          <StackPanel x:Name="Cards"/>
+          <WrapPanel x:Name="Tools" Margin="0,8,0,0"/>
+        </StackPanel>
+      </ScrollViewer>
+      <Border Grid.Row="1" Background="White" BorderBrush="#DBE1E9" BorderThickness="0,1,0,0" Padding="34,14,24,7">
+        <StackPanel>
+          <TextBlock x:Name="Status" Foreground="#45546B" Margin="0,0,8,11"
+                     AutomationProperties.LiveSetting="Polite"/>
+          <ProgressBar x:Name="Progress" Height="5" Margin="0,0,8,13" Foreground="#B51649" Background="#EEE6EA"
+                       BorderThickness="0" Visibility="Collapsed"/>
+          <WrapPanel x:Name="Actions" HorizontalAlignment="Right"/>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

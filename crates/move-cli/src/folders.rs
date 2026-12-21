@@ -38,7 +38,10 @@ fn open_child(parent: &File, entry: &fs::DirEntry, is_dir: bool) -> Result<File,
     open_named(parent, &entry.file_name(), is_dir).map_err(|_| CHANGED)
 }
 
-fn ntfs_flags(file: &File) -> Result<(), &'static str> {
+// NTFS reparse point, offline, EFS, recall-on-open and recall-on-data-access.
+const UNAVAILABLE: u32 = 0x400 | 0x1000 | 0x4000 | 0x40000 | 0x400000;
+
+pub(crate) fn ntfs_flags(file: &File) -> Result<(), &'static str> {
     let mut flags = [0; 4];
     // SAFETY: file is a live descriptor and the fixed buffer covers the supplied length.
     let length = unsafe {
@@ -49,7 +52,12 @@ fn ntfs_flags(file: &File) -> Result<(), &'static str> {
             flags.len(),
         )
     };
-    if length != 4 || u32::from_be_bytes(flags) & 0x4400 != 0 {
+    if length == 4 && u32::from_be_bytes(flags) & (0x1000 | 0x40000 | 0x400000) != 0 {
+        return Err(
+            "[F12] Download online-only files in Windows before sharing or importing them.",
+        );
+    }
+    if length != 4 || u32::from_be_bytes(flags) & UNAVAILABLE != 0 {
         return Err(UNSAFE_ITEM);
     }
     Ok(())

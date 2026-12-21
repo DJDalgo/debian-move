@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=AppBridge power notifications
+Comment=Show when an app installation delays a restart or shutdown
+Exec=/usr/bin/python3 -I /usr/lib/debian-move/apps/power_session.py
+OnlyShowIn=GNOME;
+Icon=debian-move
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

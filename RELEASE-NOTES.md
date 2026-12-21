@@ -1,4 +1,10 @@
-# Debian Move 1.0 testing notes
+# Debian Move release notes
+
+## 1.0
+
+The project owner confirmed the physical laptop test and approved release. The Companion and ISO are byte-for-byte identical to the validated **1.0 Test 10** build, so that label still appears in the installer. The public filenames differ from the local trial filenames listed below. Use the **SHA256SUMS** supplied with the [GitHub release](https://github.com/DJDalgo/debian-move/releases/tag/v1.0.0).
+
+Start with the [Windows Companion guide](docs/wiki/Download-and-boot.md), then follow the [installer walkthrough](docs/wiki/Setup-walkthrough.md). Existing Test 9 systems can use the [offline AppBridge update](docs/wiki/Troubleshooting.md#update-an-existing-test-9-installation).
 
 **Use a spare machine and keep a verified independent backup.** The installer can write to disk. A diagnostic preview stops at Review. Check the image name and checksum before booting.
 
@@ -16,7 +22,7 @@
 - Setup rechecks the reviewed Windows size before resizing and records progress on the existing EFI partition. It checks for leftover filesystem signatures only in the proposed new area. Unknown layouts stop the installation. Back up the laptop before starting.
 - After a resize, setup requests one Windows boot. Press **W** for Windows each time a further check needs a restart. Sign back in, finish **Verify Windows**, choose **Shut down fully**, then power on and select Debian. If startup freezes, try **Basic graphics**. The older manual fallback is the kernel argument `nomodeset`. [Startup help](docs/wiki/Troubleshooting.md#the-usb-wont-start-or-the-screen-freezes)
 - AppBridge separates connection problems, package failures, file sharing and supported app data. A failed Debian package can now identify a shared problem and offer an authenticated repair. Flathub can still proceed. Downloads can pause for shutdown. If GNOME returns to the desktop while APT is configuring packages, wait for the AppBridge prompt to offer the power action again.
-- The [guest test record](docs/progress.md) covers Windows, Debian, virtual USB writes, the two package sources, imports, file sharing and power actions. The physical laptop remains a separate test. The Companion is unsigned. This local build is pending owner validation and approval for release.
+- The [guest test record](docs/progress.md) covers Windows, Debian, virtual USB writes, the two package sources, imports, file sharing and power actions. The Companion is unsigned. The 1.0 release above preserves this validated build.
 
 **Known limits.** The resize path is experimental. The final guest completed the full Windows drive check without errors. An earlier Windows guest recorded stop code 0xA before and after installation, and a Windows-only guest stalled on shutdown. The cause of those earlier failures remains unresolved. Keep a verified backup and stop if Windows is unstable. GPU, wireless, power management and game compatibility still need physical testing. AppBridge imports selected data once and preserves existing profiles. Some apps need you to sign in again. [Windows stop code reference](https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xa--irql-not-less-or-equal) · [Supported imports](docs/appbridge.md#app-data)
 

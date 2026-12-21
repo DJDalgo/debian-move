@@ -40,10 +40,11 @@ int main(int argc, char *argv[])
         return UNREADABLE;
 
     int status = EXIT_SUCCESS;
-    if (volume->flags & VOLUME_IS_DIRTY)
-        status = DIRTY;
-    else if (ntfs_volume_check_hiberfile(volume, 0) != 0)
+    /* A pending post-resize check must never mask a hibernated system. */
+    if (ntfs_volume_check_hiberfile(volume, 0) != 0)
         status = HIBERNATED;
+    else if (volume->flags & VOLUME_IS_DIRTY)
+        status = DIRTY;
     else
         status = journal_status(volume);
     return ntfs_umount(volume, FALSE) == 0 ? status : UNREADABLE;

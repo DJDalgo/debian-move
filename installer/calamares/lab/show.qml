@@ -43,7 +43,7 @@ Presentation {
                         id: tip
                         anchors.centerIn: parent
                         width: parent.width - 32
-                        text: qsTr("Setup will restart this computer. Remove the USB when the screen goes dark, then choose Debian. Open AppBridge after signing in to check your apps and files.")
+                        text: qsTr("Remove the USB when the screen goes dark during restart. If a Windows check is needed, let it finish. If the startup menu appears first, press W for Windows.")
                         color: "#353b77"
                         font.pixelSize: 15
                         wrapMode: Text.WordWrap

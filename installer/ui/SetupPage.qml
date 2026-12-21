@@ -17,17 +17,25 @@ ColumnLayout {
     readonly property string moveMode: moveOnly.checked ? "move" : "dual_boot"
     readonly property var profile: setup.profiles[accounts.currentIndex]?.path || null
     readonly property string systemDrive: setup.drives.find(drive => drive.system)?.letter || ""
+    readonly property var account: setup.profiles[accounts.currentIndex] || ({})
+    function location(name) {
+        return account.locations?.[name] || {drive: systemDrive, path: [...(profile || []), name]}
+    }
     readonly property var sharedFolders: (profile && systemDrive
-        ? chosenFolders.map(name => ({drive: systemDrive, path: [...profile, name]})) : []).concat(customFolders)
-    readonly property var plan: setup.proposal.plan || null
+        ? chosenFolders.map(name => location(name)) : []).concat(customFolders)
+    readonly property var plan: setup.proposal?.plan || null
     readonly property bool busy: setup.state === "scanning"
     readonly property bool installing: setup.installationState === "scanning"
     readonly property bool completed: ["restarting", "installed"].includes(setup.installationState)
     readonly property bool retryScan: ["error", "complete"].includes(setup.installationState)
     readonly property bool shrinking: !!plan?.windows_shrink
-    readonly property bool ready: setup.state === "complete" && plan !== null
+    readonly property bool oldMarker: !!setup.signature && setup.signature !== "empty"
+    readonly property bool ready: !retryScan && setup.state === "complete" && !!plan && !!disk && !!plan?.windows
+        && [512,4096].includes(disk?.sector_bytes) && Number.isInteger(disk?.partitions?.length) && disk.partitions.length >= 2
+        && Number.isInteger(plan?.capacity_gib) && plan.capacity_gib >= 32
     readonly property bool installEnabled: (!setup.installationLab || step !== 3 || !ready
-        || retryScan || (backup.checked && (!shrinking || resizeApproval.checked))) && !completed
+        || retryScan || (backup.checked && (!shrinking || resizeApproval.checked)
+            && (!oldMarker || signatureApproval.checked) && (!setup.recovering || resumeApproval.checked))) && !completed
     readonly property var availableFolders: accounts.currentIndex < 0 || !systemDrive ? []
         : setup.profiles[accounts.currentIndex]?.folders || []
     readonly property string actionText: setup.installationState === "installed" ? qsTr("Installed")
@@ -37,14 +45,28 @@ ColumnLayout {
         : step === 2 ? qsTr("Review plan") : !setup.installationLab ? qsTr("Done")
         : shrinking ? qsTr("Resize and install") : qsTr("Install Debian")
     readonly property var disk: plan?.preserve || null
-    readonly property real total: disk ? disk.total_sectors*disk.sector_bytes/1073741824 : 0
-    readonly property real windowsSize: disk ? (disk.partitions.find(p => p.uuid === plan.windows.system_uuid)?.sectors || 0)*disk.sector_bytes/1073741824 : 0
-    readonly property real reduced: shrinking ? (plan.windows_shrink.original_sectors-plan.windows_shrink.new_sectors)*disk.sector_bytes/1073741824 : 0
+    readonly property real total: ready ? disk?.total_sectors * disk?.sector_bytes/1073741824 : 0
+    readonly property real windowsSize: ready ? (disk?.partitions?.find(p => p?.uuid === plan?.windows?.system_uuid)?.sectors || 0)*disk?.sector_bytes/1073741824 : 0
+    readonly property real reduced: ready && shrinking ? (plan?.windows_shrink?.original_sectors-plan?.windows_shrink?.new_sectors)*disk?.sector_bytes/1073741824 : 0
+    property int countdown: 45
+    property bool instructions: false
+    Timer {
+        interval: 1000; repeat: true
+        running: page.setup.installationState === "installed" && page.setup.finishStatus === "idle"
+                 && !page.instructions && page.countdown > 0 && (!page.setup.windowsCheck || page.setup.autoWindows)
+        onTriggered: {
+            if (--page.countdown === 0) page.setup.restart(page.setup.autoWindows)
+        }
+    }
+    onCompletedChanged: if (completed) resetScroll()
+    onRetryScanChanged: if (retryScan) resetScroll()
     signal resetScroll()
     spacing: 16
     onStepChanged: {
         backup.checked = false
         resizeApproval.checked = false
+        signatureApproval.checked = false
+        resumeApproval.checked = false
         resetScroll()
     }
     function begin(resize=false) {
@@ -60,6 +82,9 @@ ColumnLayout {
         canEdit.checked = false
         mapHome.checked = false
         basicGraphics.checked = setup.basicGraphicsBoot
+        signatureApproval.checked = false
+        resumeApproval.checked = false
+        windowsFirst.checked = true
         backup.checked = false
         resizeApproval.checked = false
         apps.reset()
@@ -84,7 +109,8 @@ ColumnLayout {
             }
             if (page.planningCapacity) {
                 page.planningCapacity = false
-                page.step = page.useChoices ? 3 : 1
+                if (!page.setup.resizeProblem)
+                    page.step = page.useChoices ? 3 : 1
                 page.useChoices = false
             }
         }
@@ -93,7 +119,7 @@ ColumnLayout {
         if (!ready || retryScan) {
             begin(setup.resizeOptions)
         } else if (step === 0) {
-            if (space.value !== plan.capacity_gib) {
+            if (space.value !== plan.capacity_gib || shrinking) {
                 planningCapacity = true
                 setup.propose(space.value)
             } else {
@@ -104,7 +130,8 @@ ColumnLayout {
             step++
             if (step === 3) reviewSharing()
         } else if (setup.installationLab) {
-            setup.install(backup.checked, apps.selection(), basicGraphics.checked, resizeApproval.checked)
+            setup.install(backup.checked, apps.selection(), basicGraphics.checked, resizeApproval.checked,
+                          signatureApproval.checked, resumeApproval.checked, windowsFirst.checked)
         }
         resetScroll()
     }
@@ -164,19 +191,21 @@ ColumnLayout {
             return qsTr("We couldn’t verify 32 GiB of usable space. Free up space in Windows and shut it down fully.")
         case "resize_evidence_unverified": return qsTr("We couldn’t verify safe resize limits. Check the drive in Windows and shut it down fully.")
         case "requested_capacity_unavailable": return qsTr("Choose a smaller amount of space for Debian.")
-        default: return qsTr("We couldn’t verify the drive layout. Your drive has not been changed.")
+        default: return qsTr("We couldn’t verify the drive layout. This scan only reads the drive.")
         }
     }
     MoveTitle {
         id: title
         theme: page.theme
         labelName: "setupHeading"
-        eyebrow: page.busy ? qsTr("Checking Windows") : !page.ready ? qsTr("Setup paused")
+        eyebrow: page.completed ? qsTr("Setup complete") : page.busy ? qsTr("Checking Windows") : !page.ready ? qsTr("Setup paused")
             : qsTr("Step %1 of 4").arg(page.step+1)
-        text: page.busy ? qsTr("Checking your setup…") : !page.ready ? qsTr("We need to check your drive")
+        text: page.completed ? qsTr("Debian is installed") : page.retryScan ? qsTr("Setup did not finish")
+            : page.setup.checkingSize ? qsTr("Testing your selected size…")
+            : page.busy ? qsTr("Checking your setup…") : !page.ready ? qsTr("We need to check your drive")
             : [qsTr("Give Debian its own space"), qsTr("Choose your Windows folders"),
                qsTr("Choose apps for Debian"), qsTr("Review your setup plan")][page.step]
-        subtitle: !page.ready ? "" :
+        subtitle: page.completed || !page.ready ? "" :
             [qsTr("Choose how you’ll use Debian and how much room to give it."),
              qsTr("Your files stay on the Windows drive. Choose which folders Debian can open."),
              qsTr("AppBridge will install the apps you approve. You can change any selection."),
@@ -189,25 +218,59 @@ ColumnLayout {
             BusyIndicator { running: page.busy; Layout.preferredHeight: 40; Layout.preferredWidth: 40 }
             MoveText {
                 theme: page.theme
-                text: page.setup.resizeOptions ? qsTr("Checking the Windows filesystem and calculating resize limits. This can take a few minutes.")
-                      : qsTr("Looking for Windows accounts, applications and space for Debian. Your drive is unchanged.")
+                text: page.setup.checkingSize ? qsTr("Testing whether Windows can make room for %1 GiB. If needed, we’ll check a smaller option too. This is a read-only test and can take several minutes.").arg(space.value)
+                      : page.setup.resizeOptions ? qsTr("Checking the Windows filesystem and calculating resize limits. This can take a few minutes.")
+                      : qsTr("Looking for Windows accounts, applications and space for Debian. This scan is read-only.")
             }
         }
     }
     MoveNote {
         theme: page.theme
-        visible: !page.busy && !page.ready
+        objectName: "setupStopped"
+        visible: page.retryScan
         warning: true
-        text: page.blockerText(page.setup.proposal.blocker || "")
+        text: page.shrinking
+            ? qsTr("Setup could not confirm installation. Windows may already be smaller. Do not resize or format the drive yourself. Save diagnostics, then choose Scan again to check the current layout.")
+            : qsTr("Setup could not confirm installation. The disk may have changed. Save diagnostics, then choose Scan again before making any more changes.")
+    }
+    MoveNote {
+        theme: page.theme
+        objectName: "setupBlocker"
+        visible: !page.busy && !page.ready && !page.retryScan && !(page.setup.problems.length
+            && page.setup.proposal.blocker === "insufficient_unallocated_space")
+        warning: true
+        text: page.setup.recovering
+            ? qsTr("A previous setup reserved space for Debian. Leave it unallocated. Finish the checks below, then review that same space without shrinking Windows again.")
+            : page.blockerText(page.setup.proposal.blocker || "")
     }
     Repeater {
         model: page.busy ? [] : page.setup.problems
         MoveNote { required property string modelData; theme: page.theme; warning: true; text: modelData }
     }
+    MoveCard {
+        theme: page.theme
+        visible: !page.ready && !page.busy && !page.retryScan && (page.setup.problems.some(s => /check|repair|hibernat|cached|dirty|NTFS/i.test(s))
+                 || !!page.setup.resizeProblem)
+        MoveText { theme: page.theme; strong: true; size: 19; text: qsTr("Check Windows before continuing") }
+        MoveText {
+            theme: page.theme
+            objectName: "windowsCheckHelp"
+            text: qsTr("1. Start Windows and open Debian Move Companion → Verify Windows. Without the Companion, open File Explorer → This PC, right-click your Windows drive and choose Properties → Tools → Check.\n2. If Windows needs a repair, schedule a drive check and restart. Choose Windows at each restart until the check finishes.\n3. Sign back in and choose Scan Windows. After a clean result, save your work and choose Shut down fully. Keep Fast Startup off.\n4. Boot this USB again. If the check still fails, save diagnostics before trying again.")
+        }
+    }
+    Repeater {
+        model: page.ready && page.step === 0 ? page.setup.warnings : []
+        MoveNote { required property string modelData; theme: page.theme; warning: true; text: modelData }
+    }
+    MoveNote {
+        theme: page.theme
+        visible: page.setup.recovering && page.ready && !page.completed
+        text: qsTr("Use space already prepared. The earlier setup left %1 GiB available. Review it again to resume without shrinking Windows.").arg(page.plan?.capacity_gib || 0)
+    }
     MoveButton {
         theme: page.theme
         objectName: "setupResizeOptions"
-        visible: page.setup.installationLab && !page.busy && !page.ready && !page.setup.resizeOptions
+        visible: page.setup.installationLab && !page.busy && !page.ready && !page.retryScan && !page.setup.recovering && !page.setup.resizeOptions
             && page.setup.proposal.blocker === "insufficient_unallocated_space"
         highlightedAction: true
         text: qsTr("Check Windows resize options")
@@ -217,6 +280,32 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: page.ready && page.step === 0
         spacing: 15
+        MoveNote {
+            theme: page.theme
+            objectName: "resizeProblem"
+            visible: page.setup.resizeProblem.length > 0
+            warning: true
+            text: qsTr("This size check made no changes. %1").arg(page.setup.resizeProblem)
+        }
+        RowLayout {
+            visible: page.setup.resizeProblem.length > 0
+            MoveButton {
+                theme: page.theme
+                objectName: "useSmallerSize"
+                visible: page.setup.alternativeSize > 0
+                text: qsTr("Try %1 GiB instead").arg(page.setup.alternativeSize)
+                highlightedAction: true
+                onClicked: {
+                    space.value = page.setup.alternativeSize
+                    page.advance()
+                }
+            }
+            MoveButton {
+                theme: page.theme
+                text: qsTr("Scan again")
+                onClicked: page.begin(true)
+            }
+        }
         MoveCard {
             theme: page.theme
             gap: 10
@@ -264,8 +353,8 @@ ColumnLayout {
                 }
                 MoveBadge {
                     theme: page.theme
-                    tone: page.setup.resizeOptions ? "warn" : "good"
-                    text: page.setup.resizeOptions ? qsTr("Resize checked") : qsTr("Free space available")
+                    tone: page.setup.resizeOptions && !page.setup.recovering ? "warn" : "good"
+                    text: page.setup.recovering ? qsTr("Space reserved") : page.setup.resizeOptions ? qsTr("Estimated limit") : qsTr("Free space available")
                 }
             }
             RowLayout {
@@ -277,6 +366,7 @@ ColumnLayout {
                     from: 32
                     to: page.maximum
                     editable: true
+                    enabled: !page.setup.recovering
                     value: 64
                     implicitHeight: 40
                     Accessible.name: qsTr("Space for Debian in GiB")
@@ -291,7 +381,7 @@ ColumnLayout {
                 from: space.from
                 to: space.to
                 value: space.value
-                enabled: to > from
+                enabled: to > from && !page.setup.recovering
                 stepSize: 1
                 snapMode: Slider.SnapAlways
                 Accessible.name: qsTr("Space for Debian in GiB")
@@ -324,12 +414,13 @@ ColumnLayout {
             MoveText {
                 theme: page.theme
                 size: 14
-                text: page.setup.resizeOptions ? qsTr("If this needs a smaller Windows partition, you’ll see both sizes before you approve it.")
+                text: page.setup.resizeOptions && !page.setup.recovering ? qsTr("If Windows needs to shrink, we’ll test this size without changing your drive. You’ll see both sizes before you approve it.")
                      : qsTr("Only new Debian space will be formatted. The Windows partition will stay the same size.")
             }
             MoveButton {
                 theme: page.theme
-                visible: page.setup.installationLab && !page.setup.resizeOptions
+                objectName: "checkMoreSpace"
+                visible: page.setup.installationLab && !page.setup.resizeOptions && !page.setup.recovering
                 small: true; symbol: "drive"
                 text: qsTr("Need more space? Check Windows resize")
                 onClicked: page.begin(true)
@@ -410,6 +501,12 @@ ColumnLayout {
             }
             MoveText {
                 theme: page.theme
+                visible: !!page.account.cloud?.length || !!page.account.unavailable?.length
+                text: qsTr("Some folders are redirected or offline. Cloud-only files need to be downloaded in Windows first. Unavailable folders are left out.") +
+                    " " + (page.account.unavailable || []).join(", ")
+            }
+            MoveText {
+                theme: page.theme
                 visible: !page.availableFolders.length
                 text: accounts.count > 1 && !page.profile ? qsTr("Choose an account above to see its folders.")
                     : qsTr("No standard folders were found. You can still add eligible folders under Advanced.")
@@ -433,8 +530,8 @@ ColumnLayout {
                         enabled: checked || page.sharedFolders.length < 64
                         onClicked: {
                             if (checked) {
-                                const path = [...page.profile, modelData]
-                                page.customFolders = page.customFolders.filter(f => !page.overlaps(page.systemDrive, path, f))
+                                const choice = page.location(modelData)
+                                page.customFolders = page.customFolders.filter(f => !page.overlaps(choice.drive, choice.path, f))
                                 page.chosenFolders = [...page.chosenFolders, modelData]
                             } else page.chosenFolders = page.chosenFolders.filter(s => s !== modelData)
                         }
@@ -527,9 +624,64 @@ ColumnLayout {
         profile: page.profile
         visible: page.ready && page.step === 2
     }
+    MoveCard {
+        theme: page.theme
+        visible: page.completed
+        MoveText {
+            theme: page.theme; strong: true; size: 21
+            text: page.setup.installationState === "restarting" ? qsTr("Restarting • remove the USB when the screen goes dark")
+                 : page.setup.windowsCheck ? qsTr("One last drive check in Windows") : qsTr("Start using Debian")
+        }
+        MoveText {
+            theme: page.theme
+            text: page.setup.windowsCheck
+                ? qsTr("Windows needs to finish a drive check before your files can connect. You can start Debian and download apps while file access and imports wait.")
+                : qsTr("Remove the USB when the screen goes dark. Choose Debian, sign in, and open AppBridge to connect to the internet.")
+        }
+        MoveNote {
+            theme: page.theme
+            visible: ["manual","error"].includes(page.setup.finishStatus)
+            warning: true
+            text: qsTr("The one-time boot could not be confirmed. Use the startup menu to choose Windows Boot Manager. If restart is unavailable, use Power Off / Log Out in the desktop menu.")
+        }
+        MoveText {
+            theme: page.theme
+            visible: page.setup.windowsCheck
+            text: qsTr("1. Remove the USB when the screen goes dark. If the startup menu appears, press W for Windows.\n2. Let any drive check finish. Sign in, open Debian Move Companion and choose Verify Windows. Without it, open This PC → drive Properties → Tools → Check.\n3. Save your work and choose Shut down fully. Turn on the computer and choose Debian. AppBridge will check your folders again.")
+        }
+        MoveText {
+            theme: page.theme
+            visible: page.instructions
+            text: qsTr("After signing in to Debian, connect to Wi-Fi or Ethernet and open AppBridge. Choose Continue offline to wait for a connection. Under Windows files, use Reconnect to check again. Use Export diagnostics if you need help.")
+        }
+        Flow {
+            Layout.fillWidth: true; spacing: 9
+            enabled: page.setup.finishStatus !== "scanning" && page.setup.installationState === "installed"
+            MoveButton {
+                theme: page.theme; small: true; highlightedAction: true
+                text: qsTr("Restart into Windows")
+                visible: page.setup.windowsCheck && page.setup.finishStatus === "idle"
+                onClicked: page.setup.restart(true)
+            }
+            MoveButton {
+                theme: page.theme; small: true; text: page.setup.finishStatus === "manual" ? qsTr("Restart to menu") : qsTr("Start Debian now")
+                onClicked: page.setup.restart(false)
+            }
+            MoveButton {
+                theme: page.theme; small: true; text: page.instructions ? qsTr("Hide instructions") : qsTr("View instructions")
+                onClicked: page.instructions = !page.instructions
+            }
+        }
+        MoveText {
+            theme: page.theme
+            visible: !page.instructions && page.setup.finishStatus === "idle" && (!page.setup.windowsCheck || page.setup.autoWindows)
+            text: page.setup.autoWindows ? qsTr("Restarting into Windows in %1 seconds. View instructions to pause.").arg(page.countdown)
+                                        : qsTr("Restarting into Debian in %1 seconds. View instructions to pause.").arg(page.countdown)
+        }
+    }
     ColumnLayout {
         Layout.fillWidth: true
-        visible: page.ready && page.step === 3
+        visible: page.ready && page.step === 3 && !page.completed
         spacing: 14
         MoveNote {
             theme: page.theme
@@ -539,17 +691,11 @@ ColumnLayout {
         }
         MoveNote {
             theme: page.theme
-            visible: page.completed || page.installing
+            visible: page.setup.installationState === "restarting" || page.installing
             positive: page.completed
             text: page.setup.installationState === "installed" ? qsTr("Debian is installed. Restart from the desktop and remove the USB when the screen goes dark.")
                   : page.completed ? qsTr("Debian is installed. This computer will restart. Remove the USB when the screen goes dark.")
                   : qsTr("Finish creating your account in the installer window. Keep this computer plugged in while setup is running.")
-        }
-        MoveNote {
-            theme: page.theme
-            warning: true
-            visible: page.setup.installationState === "error" || page.setup.installationState === "complete"
-            text: qsTr("Setup closed without a confirmed installation. Check the installer message and scan again before another attempt.")
         }
         MoveCard {
             theme: page.theme
@@ -572,7 +718,7 @@ ColumnLayout {
                 theme: page.theme
                 visible: page.shrinking
                 warning: true
-                text: qsTr("Windows will shrink from %1 GiB to %2 GiB. Start Windows once after installation to finish its disk check, then fully shut down.").arg(page.windowsSize.toFixed(1)).arg((page.windowsSize-page.reduced).toFixed(1))
+                text: qsTr("Windows will shrink from %1 GiB to %2 GiB. If Windows needs to check the drive, let it finish. Sign in to Windows, shut down fully and start Debian.").arg(page.windowsSize.toFixed(1)).arg((page.windowsSize-page.reduced).toFixed(1))
             }
             MoveText {
                 visible: basicGraphics.checked
@@ -650,6 +796,40 @@ ColumnLayout {
             theme: page.theme
             visible: page.setup.installationLab && !page.completed && !page.installing
             gap: 5
+            MoveText {
+                theme: page.theme
+                text: qsTr("Setup keeps a recovery record in a new folder on the EFI partition. The Debian startup menu will be first. Windows Boot Manager stays available.")
+            }
+            ChoiceRow {
+                id: resumeApproval
+                objectName: "resumeApproval"
+                visible: page.setup.recovering
+                theme: page.theme
+                text: qsTr("Resume setup using the verified free space. Do not shrink Windows again.")
+            }
+            MoveText {
+                theme: page.theme
+                visible: page.oldMarker || page.shrinking
+                text: (page.oldMarker ? qsTr("Space reserved for Debian contains remnants of a previous filesystem (%1).").arg(page.setup.signature)
+                                   : qsTr("The exact space can be checked for old filesystem markers only after Windows is smaller."))
+                      + " " + qsTr("Removing markers makes old files harder to recover. This applies only to %1 GiB starting at sector %2 on %3.")
+                        .arg(page.plan?.capacity_gib || 0).arg(String(page.plan?.debian_root_start_lba || "")).arg(page.disk?.name || "")
+            }
+            ChoiceRow {
+                id: signatureApproval
+                objectName: "signatureApproval"
+                theme: page.theme
+                visible: page.oldMarker || page.shrinking
+                text: page.shrinking ? qsTr("If found, remove an old ext2, ext3 or ext4 marker only in this exact space. Otherwise pause for review.")
+                      : qsTr("I approve removing the verified old filesystem markers in this space.")
+            }
+            ChoiceRow {
+                id: windowsFirst
+                visible: page.shrinking
+                theme: page.theme
+                checked: true
+                text: qsTr("If a drive check is needed, start Windows once after installation. Keep the usual startup menu afterward.")
+            }
             ChoiceRow {
                 id: backup
                 objectName: "setupBackupAcknowledged"
@@ -665,8 +845,9 @@ ColumnLayout {
             }
             MoveText {
                 theme: page.theme; size: 14
-                text: qsTr("Next, create your Debian account. Setup will restart the computer automatically when it finishes.")
+                text: qsTr("Next, create your Debian account. When installation finishes, you’ll see restart choices and instructions.")
             }
         }
     }
+    SupportPanel { theme: page.theme; controller: page.setup; visible: !page.installing && !page.busy }
 }

@@ -36,7 +36,7 @@ awk '$2 == "./live/filesystem.squashfs" {print $1}' "$work/base-sha256sum.txt" >
 [[ $(wc -l < "$project/filesystem.sha256") -eq 1 ]]
 grep -Exq '[0-9a-f]{64}' "$project/filesystem.sha256"
 
-for module in queue launch gpt target resize; do
+for module in queue launch gpt target resize journal signatures payload; do
     install -D -m 0644 "$source/$module.py" "$project/installer/calamares/lab/$module.py"
 done
 if "$hardware"; then
@@ -47,14 +47,14 @@ rsvg-convert -w 44 -h 44 "$mark" -o "$project/installer/calamares/lab/move-logo.
 install -D -m 0644 "$repo/installer/calamares/handoff.py" "$project/installer/calamares/handoff.py"
 install -d "$project/installer/assessment" "$project/apps"
 install -m 0644 "$repo"/installer/assessment/*.{py,service} "$project/installer/assessment/"
-install -m 0644 "$repo"/apps/{debian_move_apps,appbridge,data,dashboard,deferred}.py "$project/apps/"
+install -m 0644 "$repo"/apps/{debian_move_apps,appbridge,data,dashboard,deferred,maintenance,diagnostics,power,power_session,imports}.py "$project/apps/"
 install -m 0644 "$repo/apps/appbridge-catalog.json" "$project/apps/"
 install -m 0644 "$repo/apps/appbridge-library.tsv" "$project/apps/"
 install -m 0755 "$source/debian-move-appbridge" "$project/installer/calamares/lab/"
 install -m 0755 "$source/debian-move-startup" "$project/installer/calamares/lab/"
 install -m 0644 "$source/debian-move-appbridge.desktop" "$project/installer/calamares/lab/"
 install -m 0644 "$source/debian-move-appbridge.service" "$project/installer/calamares/lab/"
-install -m 0644 "$source"/{debian-move-appbridge.timer,debian-move-import.service,debian-move-welcome.desktop} \
+install -m 0644 "$source"/{debian-move-appbridge.timer,debian-move-appbridge-online,debian-move-import.service,debian-move-welcome.desktop,debian-move-power-session.desktop,debian-move-power.service} \
     "$project/installer/calamares/lab/"
 install -m 0644 "$source/profile/settings.conf" "$profile/"
 install -m 0644 "$source"/profile/modules/*.conf "$profile/modules/"
@@ -88,12 +88,13 @@ install -m 0755 "$source/debian-move-install-lab" "$library/"
 install -m 0755 "$repo/installer/ui/main.py" "$library/debian-move-welcome"
 install -m 0644 "$repo"/installer/ui/*.qml "$library/"
 install -D -m 0644 "$repo/installer/assessment/folders.py" "$library/installer/assessment/folders.py"
-install -D -m 0644 "$repo/installer/assessment/windows.py" "$library/installer/assessment/windows.py"
+install -m 0644 "$repo"/installer/assessment/{windows,history,preflight,region,results}.py "$library/installer/assessment/"
 install -D -m 0644 "$repo/installer/assessment/live.py" "$library/installer/assessment/live.py"
+install -D -m 0644 "$repo/installer/assessment/ntfs.py" "$library/installer/assessment/ntfs.py"
 install -m 0755 "$repo/iso/live-build/config/includes.chroot/usr/lib/debian-move/debian-move-assessment" "$library/"
 install -D -m 0644 "$repo/apps/debian_move_apps.py" "$library/apps/debian_move_apps.py"
 install -D -m 0644 "$repo/apps/appbridge.py" "$library/apps/appbridge.py"
-install -D -m 0644 "$repo/apps/data.py" "$library/apps/data.py"
+install -m 0644 "$repo"/apps/{data,diagnostics,maintenance,imports}.py "$library/apps/"
 install -D -m 0644 "$repo/apps/appbridge-catalog.json" "$library/apps/appbridge-catalog.json"
 install -D -m 0644 "$repo/apps/appbridge-library.tsv" "$library/apps/appbridge-library.tsv"
 install -D -m 0644 "$repo/apps/appbridge-links.tsv" "$library/apps/appbridge-links.tsv"
@@ -195,13 +196,14 @@ mv -- "$work/filesystem.module" "$work/installer-lab.squashfs" "$work/live/"
          $2 != "./live/installer-lab.squashfs" && $2 != "./live/filesystem.module"' original-sha256sum.txt
     sha256sum ./boot/grub/{config,grub}.cfg ./boot/grub/move/* ./live/filesystem.module ./live/installer-lab.squashfs
 ) > "$work/sha256sum.txt"
-xorriso -indev "$base" -outdev "$work/image.iso" -boot_image any replay \
+xorriso -indev "$base" -outdev "$work/image.iso" -padding included -boot_image any replay \
     -map "$work/boot/grub/config.cfg" /boot/grub/config.cfg \
     -map "$work/boot/grub/grub.cfg" /boot/grub/grub.cfg \
     -map "$work/boot/grub/move" /boot/grub/move \
     -map "$work/sha256sum.txt" /sha256sum.txt \
     -map "$work/live/filesystem.module" /live/filesystem.module \
     -map "$work/live/installer-lab.squashfs" /live/installer-lab.squashfs
+python3 "$repo/iso/scripts/finalize-hybrid.py" "$work/image.iso"
 layout=$(xorriso -indev "$work/image.iso" -report_system_area plain -report_el_torito plain 2>&1)
 grep -Eq 'System area summary:.*GPT' <<< "$layout"
 grep -Eq 'El Torito boot img.*UEFI' <<< "$layout"

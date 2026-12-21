@@ -1,0 +1,12 @@
+[Unit]
+Description=Recheck missing Debian Move folders and local imports
+After=local-fs.target
+StartLimitIntervalSec=1min
+StartLimitBurst=12
+
+[Service]
+Type=oneshot
+WorkingDirectory=/usr/lib/debian-move
+ExecStart=/usr/bin/python3 -E -s -m installer.assessment.reconnect
+TimeoutStartSec=30s
+UMask=0077

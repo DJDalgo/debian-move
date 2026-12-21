@@ -41,6 +41,7 @@ fonts-cantarell
 dconf-cli
 calamares
 ntfs-3g
+smartmontools
 libhivex-bin
 python3-hivex
 fdisk

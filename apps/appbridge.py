@@ -15,11 +15,11 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from apps import data as recipes
+from apps import data as recipes, maintenance as health, imports
 from apps.debian_move_apps import (
     ALLOWED_PACKAGES, APPBRIDGE_CLI, FLATPAK_PREFIX, PACKAGE_NAMES, clean_text, recommendation_for,
 )
-from installer.assessment.windows import EvidenceError, open_relative, plain_part, regular_file
+from installer.assessment.windows import EvidenceError, IMPORT_NTFS, known_folders, open_relative, plain_part, regular_file
 
 REPORT = Path("/var/lib/debian-move/appbridge.json")
 COMPLETE = REPORT.with_name("apps-complete")
@@ -191,14 +191,16 @@ def copy_files(source, base, destination, pattern, *, depth, count=250000):
         else:
             expression = pattern
         request = {"base": base, "pattern": expression, "depth": depth,
-                   "count": count, "min_free": MIN_FREE}
+                   "count": count, "min_free": MIN_FREE, "ntfs": IMPORT_NTFS.get()}
         completed = subprocess.run(
             [APPBRIDGE_CLI, "appbridge-copy", "--source-fd", str(source), "--destination-fd", str(target)],
             input=json.dumps(request), pass_fds=(source, target), capture_output=True,
             text=True, check=False,
         )
         if completed.returncode:
-            raise EvidenceError(completed.stderr.strip() or "AppBridge could not copy the selected files.")
+            if "[F12]" in completed.stderr:
+                raise EvidenceError("[F12] Download the original Windows files first.")
+            raise EvidenceError("AppBridge could not copy the selected files.")
         return json.loads(completed.stdout)
     finally:
         os.close(target)
@@ -214,16 +216,34 @@ def transfer(home, name, uid, gid, copy):
             copied = copy(staged)
             if not copied:
                 return "no_data"
-        except (EvidenceError, OSError, ValueError):
-            return "copy_failed"
-        for path, _, files in os.walk(staged):
+        except imports.Unsupported:
+            return "incompatible"
+        except (EvidenceError, OSError, ValueError) as error:
+            return "local_required" if str(error).startswith("[F12]") else "copy_failed"
+        count = 0
+        for path, dirs, files in os.walk(staged, onerror=imports.raise_walk_error):
+            if any(not stat.S_ISDIR((Path(path) / d).lstat().st_mode) for d in dirs):
+                return "copy_failed"
             os.chown(path, uid, gid)
             os.chmod(path, 0o700)
             for name_in_dir in files:
                 filename = Path(path) / name_in_dir
+                meta = filename.lstat()
+                if not stat.S_ISREG(meta.st_mode) or meta.st_nlink != 1:
+                    return "copy_failed"
+                try:
+                    imports.validate(name, filename)
+                except imports.Unsupported:
+                    return "incompatible"
                 os.chown(filename, uid, gid)
                 filename.chmod(0o600)
-        staged.rename(destination / name)
+                count += 1
+        if not count:
+            return "copy_failed"
+        try:
+            imports.publish(staged, destination / name)
+        except FileExistsError:
+            return "preserved"
         return "copied"
 
 
@@ -323,7 +343,7 @@ def connect_import(home, name, uid, gid, browser=None, installed_home=None):
                 parents = () if name == "GIMP brushes" else file.parent.relative_to(source).parts
                 directory = user_directory(home, (*parts, *parents), uid, gid)
                 try:
-                    os.link(file, directory / file.name, follow_symlinks=False)
+                    imports.install_copy(file, directory / file.name, uid, gid)
                     placed = True
                 except FileExistsError:
                     continue
@@ -375,8 +395,31 @@ def data_title(row):
     return ", ".join(filter(None, labels))
 
 
-def migrate(source, home, uid, gid, value, *, installed_home=None):
+def import_tasks(source, value):
+    """Build the same list before mounting and in the unprivileged reader."""
     account = tuple(value["profile"] or [])
+    documents = (*account, "Documents")
+    if account and source is not None and IMPORT_NTFS.get():
+        try:
+            drive = recipes.system_drive(source)
+            folders, missing, _ = known_folders(source, account, drive)
+            entry = folders.get("Documents")
+            if entry:
+                documents = tuple(entry["path"]) if entry["drive"] == drive else None
+            elif "Documents" in missing:
+                documents = None
+        except (EvidenceError, OSError, ValueError):
+            documents = None
+
+    def project_copy(dest, path, pattern, depth, count=250000):
+        if path[0] == "Documents":
+            if documents is None:
+                raise EvidenceError("[F12] The reviewed Documents folder is unavailable on the Windows drive.")
+            base = (*documents, *path[1:])
+        else:
+            base = (*account, *path)
+        return copy_files(source, base, dest, pattern, depth=depth, count=count)
+
     packages = set()
     for row in value["apps"]:
         if data_title(row):
@@ -403,25 +446,39 @@ def migrate(source, home, uid, gid, value, *, installed_home=None):
             )
         for package in sorted(packages & DATA_PATHS.keys()):
             title, path, pattern = DATA_PATHS[package]
-            tasks[title] = lambda dest, path=path, pattern=pattern: copy_files(
-                source, (*account, *path), dest, pattern, depth=5, count=30000,
-            )
+            tasks[title] = lambda dest, path=path, pattern=pattern: project_copy(dest, path, pattern, 5, 30000)
     if value["gaming"]:
         tasks["Steam library"] = lambda dest: steam_library(source, dest / "steamapps")
         tasks["Steam local saves"] = lambda dest: steam_saves(source, dest)
         if account:
-            tasks["My Games saves"] = lambda dest: copy_files(
-                source, (*account, "Documents", "My Games"), dest, r".+", depth=20,
-            )
+            tasks["My Games saves"] = lambda dest: project_copy(dest, ("Documents", "My Games"), r".+", 20)
+    return tasks, browsers
+
+
+def pending_transfers(value, status="waiting_for_windows"):
+    tasks, _ = import_tasks(None, value)
+    return dict.fromkeys(tasks, status)
+
+
+def migrate(source, home, uid, gid, value, *, installed_home=None, completed=None, running=None, checkpoint=None):
+    tasks, browsers = import_tasks(source, value)
     results = {}
     for name, copy in tasks.items():
+        if (completed or {}).get(name) in imports.DONE:
+            results[name] = completed[name]
+            continue
         try:
-            status = transfer(home, name, uid, gid, copy)
-            if status == "copied":
-                status = connect_import(home, name, uid, gid, browsers.get(name), installed_home)
+            if running and imports.in_use(name, running()):
+                status = "in_use"
+            else:
+                status = transfer(home, name, uid, gid, copy)
+                if status == "copied" and not (running and imports.in_use(name, running())):
+                    status = connect_import(home, name, uid, gid, browsers.get(name), installed_home)
             results[name] = status
         except (EvidenceError, OSError, ValueError, RecursionError, subprocess.SubprocessError):
             results[name] = "copy_failed"
+        if checkpoint:
+            checkpoint(name, results[name])
     return results
 
 
@@ -464,7 +521,7 @@ def provision(root, package, offline):
                        "--no-remove", "--no-install-recommends"]
             for option in ("--simulate", "--assume-yes"):
                 subprocess.run([*command, option, "install", f"{local}/{target.name}"], check=True,
-                               timeout=300, env=dict(os.environ, DEBIAN_FRONTEND="noninteractive"),
+                               timeout=300 if option == "--simulate" else None, env=health.ENV,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return "installed" if package_installed(package, root) else "failed"
     except (OSError, subprocess.SubprocessError):
@@ -488,7 +545,7 @@ def atomic_record(path, value, gid, *, private=False):
             temporary.unlink(missing_ok=True)
 
 
-def write_report(root, packages, transfers, *, rows, gid, folders=False, mapped=None):
+def write_report(root, packages, transfers, *, rows, gid, folders=False, mapped=None, uid=None, inventory=None, issue=None, verify_windows=False):
     labels = {key: {"name": PACKAGE_NAMES[key], "sources": []} for key in packages}
     for row in rows:
         key = row["package"]
@@ -497,9 +554,12 @@ def write_report(root, packages, transfers, *, rows, gid, folders=False, mapped=
             kind = match.match if match and match.package == key and not row.get("manual") else "alternative"
             labels[key]["sources"].append({"name": clean_text(row["windows_name"]), "kind": kind})
     report = {"version": 1, "packages": packages, "transfers": transfers, "labels": labels,
-              "folders": folders, "mapped": mapped or [], "attempts": 0, "running": False}
+              "folders": folders, "mapped": mapped or [], "attempts": 0, "running": False,
+              "inventory": inventory or {}, "uid": uid, "errors": {}, "repair_error": issue,
+              "verify_windows": verify_windows,
+              "await_network": uid is not None and any(state != "installed" for state in packages.values())}
     atomic_record(root / REPORT.relative_to("/"), report, gid)
-    if all(state == "installed" for state in packages.values()):
+    if not issue and all(state == "installed" for state in packages.values()):
         (root / COMPLETE.relative_to("/")).touch(mode=0o600)
 
 
@@ -520,69 +580,206 @@ def installed(packages, root=None):
     raise EvidenceError("The installed app list is temporarily unavailable.")
 
 
+def confirm_installed(packages, root=None):
+    """Keep package-manager failures independent."""
+    found = set()
+    for flatpak in (False, True):
+        group = {key for key in packages if key.startswith("flatpak:") == flatpak}
+        if group:
+            try:
+                found.update(installed(group, root))
+            except EvidenceError:
+                source = "Flathub" if flatpak else "Debian"
+                print(f"AppBridge could not read the {source} app list. Installation will still be attempted.",
+                      flush=True)
+    return found
+
+
 def apply_event(report, pending, event):
-    packages = event["packages"]
-    state = event["state"]
-    if (state not in ("checking", "installing", "waiting", "failed", "installed")
-            or not isinstance(packages, list) or not all(key in pending for key in packages)):
+    packages, state = event["packages"], event["state"]
+    if (state not in ("checking", "installing", "downloading", "configuring", "waiting", "failed", "installed")
+            or not isinstance(packages, list) or not packages or not all(key in pending for key in packages)):
         raise EvidenceError("The installer reported an unexpected app.")
+    errors = report.setdefault("errors", {})
+    issue = health.checked_problem(event["problem"]) if event.get("problem") else None
+    if state in ("failed", "waiting") and not issue:
+        issue = health.problem("tool", "install")
     for key in packages:
-        # A package manager success is provisional until the local database confirms it.
+        if issue:
+            errors[key] = issue
+        else:
+            errors.pop(key, None)
         report["packages"][key] = "verifying" if state == "installed" else state
     if state == "installed":
-        # A large Flatpak download may follow a complete Debian package batch.
-        # Reflect the confirmed apps immediately, even if a later download fails.
+        for key in confirm_installed(set(packages)):
+            report["packages"][key] = "installed"
+    if issue:
+        report["history"] = [*report.get("history", [])[-31:],
+                             {"at": int(time.time()), "count": len(packages), **issue}]
+
+
+def run_worker(report, pending, gid):
+    with subprocess.Popen([APPBRIDGE_CLI, "appbridge-install", "--events"],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          text=True, encoding="utf-8") as child:
+        child.stdin.write(json.dumps(sorted(pending)))
+        child.stdin.close()
+        for line in child.stdout:
+            apply_event(report, pending, json.loads(line))
+            atomic_record(REPORT, report, gid)
+        report["exit"] = child.wait()
+
+
+def connected_at():
+    try:
+        info = Path("/run/debian-move-online").lstat()
+        if info.st_uid == 0 and stat.S_ISREG(info.st_mode):
+            return info.st_mtime_ns
+    except OSError:
+        pass
+    return 0
+
+
+def network_ready(report):
+    if not report.get("await_network"):
+        return True
+    uid = report["uid"]
+    if type(uid) is not int or not 1000 <= uid < 2**32-1:
+        raise EvidenceError("AppBridge could not verify the Debian account.")
+    # An unprivileged marker may release downloads already authorized in setup.
+    # Never read or execute its contents or use it for administrative requests.
+    try:
+        info = Path(f"/run/user/{uid}/debian-move-ready").lstat()
+        return info.st_uid == uid and stat.S_ISREG(info.st_mode)
+    except FileNotFoundError:
         try:
-            for key in installed(set(packages)):
-                report["packages"][key] = "installed"
-        except EvidenceError:
-            pass  # The final verification below will retry the package query.
+            offline = Path(f"/run/user/{uid}/debian-move-when-online").lstat()
+            return (offline.st_uid == uid and stat.S_ISREG(offline.st_mode)
+                    and connected_at() > offline.st_mtime_ns)
+        except FileNotFoundError:
+            return False
 
 
-def process_queue(report, gid):
+def eligible(report, request, now):
+    packages = report["packages"]
+    remaining = {key for key, state in packages.items() if state != "installed"}
+    if request:
+        if request["action"] == "retry":
+            key = request.get("key")
+            return remaining if not key else remaining & {key}
+        return {key for key in remaining if not key.startswith(FLATPAK_PREFIX)}
+    if not network_ready(report):
+        return set()
+    # Permanent failures require review. Transient ones retry with bounded backoff.
+    fresh = connected_at() > report.get("connection", 0)
+    return {key for key in remaining
+            if (report.get("retry_at", {}).get(key, 0) <= now
+                or fresh and report.get("errors", {}).get(key, {}).get("code") in ("network", "repository"))
+            and not (packages[key] == "failed" and key in report.get("errors", {}))}
+
+
+def process_queue(report, gid, request=None):
     packages = report["packages"]
     if (not isinstance(packages, dict) or not packages.keys() <= ALLOWED_PACKAGES
             or report["version"] != 1):
         raise EvidenceError("The approved application list could not be verified.")
-    pending = {key for key, state in packages.items() if state != "installed"}
-    if pending:
-        for key in installed(pending):
-            packages[key] = "installed"
-            pending.remove(key)
-    report["running"] = bool(pending)
-    report["attempts"] += 1
-    report["last_attempt"] = int(time.time())
-    for key in pending:
-        packages[key] = "pending"
+    pending = eligible(report, request, int(time.time()))
+    if not pending and not request:
+        if not report.get("repair_error") and all(value == "installed" for value in packages.values()):
+            COMPLETE.touch(mode=0o600)
+        return 0
+    allow_downloads = network_ready(report)
+    if allow_downloads:
+        report["await_network"] = False
+        report["connection"] = connected_at()
+    errors = report.setdefault("errors", {})
+    retries = report.setdefault("retry_at", {})
+    attempts = report.setdefault("retry_count", {})
+    report.update(running=True, attempts=report.get("attempts", 0) + 1, last_attempt=int(time.time()))
+    report["operation"] = request["action"] if request else "install"
     atomic_record(REPORT, report, gid)
-    if pending:
-        try:
-            with subprocess.Popen([APPBRIDGE_CLI, "appbridge-install", "--events"],
-                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                  text=True, encoding="utf-8") as child:
-                child.stdin.write(json.dumps(sorted(pending)))
-                child.stdin.close()
-                for line in child.stdout:
-                    apply_event(report, pending, json.loads(line))
-                    atomic_record(REPORT, report, gid)
-                child.wait()
-            confirmed = installed(pending)
-            for key in confirmed:
-                packages[key] = "installed"
-        finally:
-            for key in pending:
-                if packages[key] not in ("installed", "failed"):
-                    packages[key] = "waiting"
-            report["running"] = False
-            atomic_record(REPORT, report, gid)
-    if all(state == "installed" for state in packages.values()):
+    try:
+        if request and request["action"] != "retry":
+            issue = health.recover(request["action"], report, request.get("key"))
+            report["repair_error"] = issue
+            if issue:
+                if pending:
+                    apply_event(report, pending, {"packages": sorted(pending), "state": "failed", "problem": issue})
+                return 1
+            if not allow_downloads:
+                # The local repair did not authorize network traffic.
+                for key in pending:
+                    packages[key] = "pending"
+                    errors.pop(key, None)
+                    retries.pop(key, None)
+                pending = set()
+        if any(not key.startswith(FLATPAK_PREFIX) for key in pending):
+            report.pop("repair_error", None)
+        for key in confirm_installed(pending):
+            packages[key] = "installed"
+            errors.pop(key, None)
+            attempts.pop(key, None)
+            retries.pop(key, None)
+        pending = {key for key in pending if packages[key] != "installed"}
+        for key in pending:
+            packages[key] = "pending"
+            errors.pop(key, None)
+        if pending:
+            issue = health.space_problem()
+            if issue or health.STOP.exists():
+                apply_event(report, pending, {"packages": sorted(pending),
+                            "state": "failed" if issue else "waiting",
+                            "problem": issue or health.problem("shutdown", "install")})
+            else:
+                atomic_record(REPORT, report, gid)
+                run_worker(report, pending, gid)
+                for key in confirm_installed(pending):
+                    packages[key] = "installed"
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError, EvidenceError):
+        report["exit"] = -1
+        if request and request["action"] != "retry":
+            report["repair_error"] = health.problem("tool", "repair")
+    finally:
+        for key in pending:
+            if packages[key] == "installed":
+                errors.pop(key, None)
+                attempts.pop(key, None)
+                retries.pop(key, None)
+                continue
+            if key not in errors:
+                errors[key] = health.problem("shutdown" if health.STOP.exists() else "verify", "verify")
+            if errors[key]["code"] in health.RETRYABLE:
+                packages[key] = "waiting"
+                attempts[key] = min(7, attempts.get(key, 0) + 1)
+                retries[key] = int(time.time()) + min(900, 15 * 2**(attempts[key] - 1))
+            else:
+                packages[key] = "failed"
+                retries.pop(key, None)
+        report.update(running=False, operation="")
+        atomic_record(REPORT, report, gid)
+    if not report.get("repair_error") and all(state == "installed" for state in packages.values()):
         COMPLETE.touch(mode=0o600)
+        return 0
+    # A queue waiting on a connection or a busy package manager is healthy.
+    # The timer stays armed. A real package error still marks the unit failed.
+    if not report.get("repair_error") and all(state in ("installed", "waiting", "pending")
+                                                for state in packages.values()):
         return 0
     return 1
 
 
-def install_pending():
+def authorized_request(report, action, key):
+    if (action == "retry" and (not key or key in report["packages"])
+            or action in ("configure", "preview") and not key
+            or action == "repair" and key and key == report.get("proposal", {}).get("digest")
+            and re.fullmatch("[0-9a-f]{64}", key)):
+        return {"action": action, "key": key, "expires": int(time.time()) + 120}
+    raise EvidenceError("Review the current AppBridge request again.")
+
+
+def install_pending(action=None, key=None):
     import fcntl
+    import signal
 
     if os.geteuid() != 0:
         raise EvidenceError("Start AppBridge from the system service.")
@@ -590,14 +787,45 @@ def install_pending():
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            return 0
-        if COMPLETE.exists():
-            return 0
+            return 1 if action else 0
         metadata = REPORT.lstat()
         if (not stat.S_ISREG(metadata.st_mode) or metadata.st_uid or metadata.st_mode & 0o037
                 or metadata.st_size > 4 * 1024 ** 2):
             raise EvidenceError("Review the permissions on the AppBridge plan.")
-        return process_queue(json.loads(REPORT.read_text(encoding="utf-8")), metadata.st_gid)
+        report = json.loads(REPORT.read_text(encoding="utf-8"))
+        if action:
+            request = authorized_request(report, action, key)
+            if action == "retry" and not network_ready(report):
+                return 1
+            if health.REQUEST.exists():
+                outstanding = json.loads(health.REQUEST.read_text(encoding="utf-8"))
+                if 0 <= outstanding.get("expires", 0) - time.time() <= 120:
+                    return 1
+                health.REQUEST.unlink()
+            atomic_record(health.REQUEST, request, None, private=True)
+            COMPLETE.unlink(missing_ok=True)
+        else:
+            request = None
+            if health.REQUEST.exists():
+                # Consume once before entering any package transaction. Never replay a repair.
+                request = json.loads(health.REQUEST.read_text(encoding="utf-8"))
+                health.REQUEST.unlink()
+                if not 0 <= request["expires"] - time.time() <= 120:
+                    return 1
+                authorized_request(report, request["action"], request["key"])
+            elif COMPLETE.exists():
+                return 0
+            signal.signal(signal.SIGTERM, lambda *_: health.preparing_for_shutdown())
+            uid = report.get("uid")
+            if not request and (health.desktop_pause(uid) or not eligible(report, None, int(time.time()))):
+                return 0
+            with health.finish_before_poweroff(uid):
+                return process_queue(report, metadata.st_gid, request)
+    result = subprocess.run(["/usr/bin/systemctl", "start", "--no-block", "debian-move-appbridge.service"],
+                            env=health.ENV, check=False)
+    if result.returncode:
+        health.REQUEST.unlink(missing_ok=True)
+    return result.returncode
 
 
 def main(argv=None):
@@ -606,8 +834,12 @@ def main(argv=None):
     mode.add_argument("--install", action="store_true", help="Install pending apps from the approved list")
     mode.add_argument("--show", action="store_true", help="Open the AppBridge dashboard")
     mode.add_argument("--welcome", action="store_true", help="Show the dashboard on the first login")
+    mode.add_argument("--request", choices=("retry", "configure", "preview", "repair"))
+    parser.add_argument("--key")
     args = parser.parse_args(argv)
     try:
+        if args.request:
+            return install_pending(args.request, args.key)
         if args.install:
             return install_pending()
         from apps.dashboard import show

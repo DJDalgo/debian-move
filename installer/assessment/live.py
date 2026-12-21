@@ -11,7 +11,9 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
+from installer.assessment import history, preflight
 from installer.assessment.folders import DRIVE, allowed_folder, browse_folders, checked_folder, valid_profile
+from installer.assessment.ntfs import ResizeRefused, minimum_size, simulate_resize
 from installer.assessment.windows import EvidenceError, inspect_windows, verify_efi
 
 EFI_TYPE = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
@@ -23,17 +25,15 @@ MAX_RESULT = 8 * 1024 * 1024
 ENVIRONMENT = {"PATH": "/usr/sbin:/usr/bin", "LC_ALL": "C.UTF-8"}
 PROJECT = Path(__file__).resolve().parents[2]
 EFI_GLOBAL = "8be4df61-93ca-11d2-aa0d-00e098032b8c"
-NTFS_RESIZE = "/usr/sbin/ntfsresize"
 NTFS_CHECK = "/opt/debian-move-lab/bin/debian-move-ntfs-check"
-DEVICE_SIZE = re.compile(rb"^Current device size:[ \t]*([0-9]{1,20}) bytes(?: |$)", re.MULTILINE)
-MINIMUM_SIZE = re.compile(rb"^You might resize at ([0-9]{1,20}) bytes(?: |$)", re.MULTILINE)
 
 
 def command(arguments, timeout=30, *, payload=None, **options):
     input_options = {"stdin": subprocess.DEVNULL} if payload is None else {"input": payload}
+    options.setdefault("stderr", subprocess.DEVNULL)
     try:
         return subprocess.run(arguments, env=ENVIRONMENT, check=True, timeout=timeout,
-                              stderr=subprocess.DEVNULL, **input_options, **options)
+                              **input_options, **options)
     except (OSError, subprocess.SubprocessError) as error:
         raise EvidenceError("A read-only storage check could not be completed.") from error
 
@@ -139,9 +139,12 @@ def mounted_volume(device, filesystem, uid=65534, gid=65534, *, writable=False):
         mode = "rw" if writable else "ro"
         options = f"{mode},nosuid,nodev,noexec,uid={uid},gid={gid},fmask=0177,dmask=0077"
         if filesystem == "ntfs":
-            options += ",norecover"
+            # Count real hard links on every mount. The ntfs-3g default also
+            # counts Windows 8.3 aliases, making a single settings.json file
+            # look like two hard links to the read-only import worker.
+            options += ",norecover,posix_nlink"
             if writable:
-                options += (",windows_names,streams_interface=none,posix_nlink,noatime,"
+                options += (",windows_names,streams_interface=none,noatime,"
                             "no_def_opts,allow_other,default_permissions,usermapping=/dev/null")
             args = ["/usr/bin/ntfs-3g", "-o", options, str(device), str(mountpoint)]
         else:
@@ -251,15 +254,19 @@ def folder_reader(fd, request):
     return {"folders": browse_folders(fd, request["path"], request["profile"])}
 
 
-def parse_resize_info(output, expected_bytes):
-    sizes = DEVICE_SIZE.findall(output)
-    minimums = MINIMUM_SIZE.findall(output)
-    if len(sizes) != 1 or len(minimums) != 1 or int(sizes[0]) != expected_bytes:
-        raise EvidenceError("Debian Move could not verify the NTFS resize limits.")
-    minimum = int(minimums[0])
-    if not 0 < minimum < expected_bytes:
-        raise EvidenceError("The NTFS resize limit is outside the Windows partition.")
-    return minimum
+def checked_resize_device(uuid, paths):
+    path = paths[uuid]
+    if not GUID.fullmatch(uuid) or Path(f"/dev/disk/by-partuuid/{uuid}").resolve(strict=True) != path:
+        raise ResizeRefused("R11")
+    try:
+        result = subprocess.run([NTFS_CHECK, path], env=ENVIRONMENT, timeout=90, check=False,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        raise ResizeRefused("R15") from None
+    if result.returncode:
+        codes = {3: "R02", 4: "R12", 5: "R13", 6: "R14"}
+        raise ResizeRefused(codes.get(result.returncode, "R15"))
+    return path
 
 
 def resize_limits(evidence, paths):
@@ -277,22 +284,56 @@ def resize_limits(evidence, paths):
     part = matching[0]
     if part["type_uuid"] != BASIC_DATA or part["filesystem"] != "ntfs" or not part["filesystem_uuid"]:
         raise EvidenceError("The resize check requires an unencrypted Windows NTFS volume.")
-    path = paths[part["uuid"]]
-    if Path(f"/dev/disk/by-partuuid/{part['uuid']}").resolve(strict=True) != path:
-        raise EvidenceError("The Windows partition changed during the resize check.")
-    try:
-        command([NTFS_CHECK, path], stdout=subprocess.DEVNULL)
-        output = command([NTFS_RESIZE, "--info", "--no-progress-bar", path],
-                         stdout=subprocess.PIPE, timeout=300).stdout
-    except EvidenceError as error:
-        raise EvidenceError("The resize check requires a clean and fully shut down Windows filesystem.") from error
+    path = checked_resize_device(part["uuid"], paths)
     device_bytes = disk["sector_bytes"] * part["sectors"]
     return {"partition_uuid": part["uuid"], "filesystem_uuid": part["filesystem_uuid"],
             "disk_uuid": disk["uuid"], "device_bytes": device_bytes,
-            "minimum_bytes": parse_resize_info(output, device_bytes)}
+            "minimum_bytes": minimum_size(path, device_bytes)}
 
 
-def assess(cli, browse=None, verify=None, check_resize=False, geometry_only=False):
+def check_size(cli, evidence, paths, capacity):
+    """Use only Move Core geometry computed from the current, privileged scan."""
+    if type(capacity) is not int or not 32 <= capacity <= 2**31 - 1:
+        raise ResizeRefused("R09")
+    limits = evidence.get("ntfs_resize")
+    if not limits:
+        raise ResizeRefused("R11")
+    payload = json.dumps(evidence).encode()
+
+    def propose(size):
+        proposal = command_json([cli, "propose", "--evidence", "-", "--size-gib", str(size)], payload=payload)
+        plan = proposal.get("plan")
+        if (not plan or proposal.get("blocker") is not None or proposal.get("source") != "live"
+                or plan["capacity_gib"] != size or plan["preserve"]["uuid"] != limits["disk_uuid"]):
+            raise ResizeRefused("R11")
+        return proposal
+
+    def simulate(plan):
+        shrink = plan["windows_shrink"]
+        sector = plan["preserve"]["sector_bytes"]
+        if (not shrink or shrink["partition_uuid"] != limits["partition_uuid"]
+                or shrink["original_sectors"] * sector != limits["device_bytes"]):
+            raise ResizeRefused("R11")
+        device = checked_resize_device(limits["partition_uuid"], paths)
+        simulate_resize(device, limits["device_bytes"], shrink["new_sectors"] * sector, sector)
+
+    proposed = propose(capacity)
+    try:
+        simulate(proposed["plan"])
+    except ResizeRefused as error:
+        # Offer one conservative alternative only for a size-specific refusal.
+        # It is a suggestion, never a substitution for the requested plan.
+        if error.code not in ("R04", "R05") or capacity == 32:
+            raise
+        smaller = max(32, capacity * 3 // 4)
+        other = propose(smaller)["plan"]
+        if other["windows_shrink"]:
+            simulate(other)
+        return {"proposal": None, "problem": str(error), "alternative_gib": smaller}
+    return {"proposal": proposed, "problem": "", "alternative_gib": 0}
+
+
+def assess(cli, browse=None, verify=None, check_resize=False, geometry_only=False, capacity=None):
     if os.geteuid() != 0 or os.readlink("/proc/self/ns/mnt") == os.readlink("/proc/1/ns/mnt"):
         raise EvidenceError("Start the read-only assessment in its private mount namespace.")
     report = command_json([cli, "scan", "--live", "--json", "--include-identifiers"])
@@ -304,7 +345,8 @@ def assess(cli, browse=None, verify=None, check_resize=False, geometry_only=Fals
     }
     inspections = []
     all_paths = {}
-    problems = []
+    problems, findings = [], []
+    recovery = None
     for device in report["devices"]:
         if (
             device["kind"] != "disk" or device["removable"] or device["read_only"]
@@ -313,10 +355,12 @@ def assess(cli, browse=None, verify=None, check_resize=False, geometry_only=Fals
             continue
         if device["partition_table"] != "gpt":
             if device["children"]:
-                problems.append("A drive uses an unsupported partition layout.")
+                findings.append(preflight.finding("layout", "A drive uses an unsupported partition layout.",
+                                                   "Use a basic GPT drive.", device="target"))
             continue
         if any(child["filesystem"] == "bitlocker" for child in device["children"]):
-            problems.append("Windows storage is encrypted.")
+            findings.append(preflight.finding("encrypted", "Windows storage is encrypted.",
+                                               "Review BitLocker or Device Encryption in Windows."))
             continue
         try:
             disk, paths = gpt_disk(device)
@@ -328,13 +372,38 @@ def assess(cli, browse=None, verify=None, check_resize=False, geometry_only=Fals
             for windows, windows_details in inspect_disk(disk, paths):
                 evidence["windows"].append(windows)
                 inspections.append(windows_details)
+                findings.extend(preflight.disk_findings(disk))
+                findings.extend(preflight.policy_findings(windows_details.get("policy", {})))
+                if Path(NTFS_CHECK).is_file():
+                    findings.append(preflight.ntfs_finding(paths[windows["system_uuid"]], NTFS_CHECK))
+                with mounted_volume(paths[windows["efi_uuid"]], "vfat") as fd:
+                    esp = Path(f"/proc/self/fd/{fd}")
+                    if (esp / "EFI/debian").exists():
+                        findings.append(preflight.finding("existing_loader", "A Debian startup folder already exists.",
+                                                      "Check the existing system. Setup will not replace its loader.",
+                                                      device="efi"))
+                    info = os.fstatvfs(fd)
+                    if info.f_bavail * info.f_frsize < 20 * 1024**2:
+                        findings.append(preflight.finding("esp_space", "The startup partition has less than 20 MiB free.",
+                                                          "Review the startup partition in Windows.", device="efi"))
+                    recovery = history.recovery(history.read(esp), disk, windows)
         except (EvidenceError, OSError, KeyError, TypeError, ValueError) as error:
             problems.append(str(error) if isinstance(error, EvidenceError)
                             else "A drive could not be verified safely.")
+    findings.extend(preflight.finding("storage", message, "Review this drive before continuing.", device="target")
+                    for message in problems)
+    problems = preflight.blocking(findings)
     evidence["layout_complete"] = not problems
     details = inspections[0] if len(inspections) == 1 else {}
     profiles = details.get("profiles", [])
     drives = verified_drives(evidence["disks"], evidence["windows"][0], details) if details and not problems else []
+    available = {drive["letter"] for drive in drives}
+    for profile in profiles:
+        for name, location in list(profile.get("locations", {}).items()):
+            if location["drive"] not in available:
+                profile["unavailable"].append(name)
+                profile["folders"].remove(name)
+                del profile["locations"][name]
     if browse is not None:
         uuid, request = folder_location(browse, drives, profiles)
         return inspect_partition(all_paths[uuid], "ntfs", request)
@@ -348,7 +417,10 @@ def assess(cli, browse=None, verify=None, check_resize=False, geometry_only=Fals
         for uuid, paths in folders.items():
             if inspect_partition(all_paths[uuid], "ntfs", {"paths": paths}) is not True:
                 raise EvidenceError("A selected Windows folder could not be verified.")
-    if check_resize:
+    if capacity is not None:
+        evidence["ntfs_resize"] = resize_limits(evidence, all_paths)
+        return check_size(cli, evidence, all_paths, capacity)
+    if check_resize and not recovery:
         try:
             evidence["ntfs_resize"] = resize_limits(evidence, all_paths)
         except (EvidenceError, OSError, KeyError) as error:
@@ -360,7 +432,7 @@ def assess(cli, browse=None, verify=None, check_resize=False, geometry_only=Fals
         for app in apps:
             app["data_title"] = data_title(app) if app["package"] else ""
     return {"evidence": evidence, "profiles": profiles, "apps": apps,
-            "drives": drives, "problems": problems}
+            "drives": drives, "problems": problems, "findings": findings, "recovery": recovery}
 
 
 def read_request():
@@ -383,6 +455,8 @@ def main():
     request.add_argument("--browse", action="store_true")
     request.add_argument("--verify-folders", action="store_true")
     request.add_argument("--geometry-only", action="store_true")
+    request.add_argument("--check-size", action="store_true")
+    request.add_argument("--check-region", action="store_true")
     parser.add_argument("--resize-limits", action="store_true")
     args = parser.parse_args()
     try:
@@ -395,12 +469,38 @@ def main():
                 result = folder_reader(args.fd, read_request())
             else:
                 result = inspect_windows(args.fd)
+        elif args.check_region:
+            from installer.assessment.region import inspect_gap
+            capacity = read_request()
+            if type(capacity) is not int or not 32 <= capacity < 2**31:
+                raise EvidenceError("The region size is invalid.")
+            try:
+                fresh = assess(args.cli)["evidence"]
+                chosen = command_json([args.cli, "propose", "--evidence", "-", "--size-gib", str(capacity)],
+                                      payload=json.dumps(fresh).encode())
+                if not chosen.get("plan") or chosen.get("blocker") or chosen.get("source") != "live":
+                    raise EvidenceError("The selected free space changed. Scan again.")
+                result = {"region": inspect_gap(chosen["plan"]), "problem": ""}
+            except EvidenceError as error:
+                result = {"region": None, "problem": str(error)}
+        elif args.check_size:
+            try:
+                capacity = read_request()
+                if type(capacity) is not int or not 32 <= capacity <= 2**31 - 1:
+                    raise ResizeRefused("R09")
+                result = assess(args.cli, capacity=capacity)
+            except EvidenceError as error:
+                result = {"proposal": None, "problem": str(error), "alternative_gib": 0}
         elif args.browse or args.verify_folders:
             selection = read_request()
             result = (assess(args.cli, browse=selection) if args.browse
                       else assess(args.cli, verify=selection, check_resize=args.resize_limits))
         else:
             result = assess(args.cli, check_resize=args.resize_limits, geometry_only=args.geometry_only)
+        if not args.reader:
+            from apps import diagnostics
+            diagnostics.record("resize_check" if args.check_size else "region" if args.check_region else "assessment",
+                               "blocked" if result.get("problems") or result.get("problem") else "ok")
         print(json.dumps(result, ensure_ascii=True))
         return 0
     except (EvidenceError, OSError, ValueError, KeyError, TypeError) as error:

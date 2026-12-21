@@ -5,11 +5,24 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from apps.appbridge import EvidenceError, bookmark_links, migrate, selection, verify_selection
+from apps.appbridge import EvidenceError, bookmark_links, confirm_installed, migrate, selection, verify_selection
 from apps.debian_move_apps import Application, inventory_rows
 
 
 class AppBridgeTests(unittest.TestCase):
+    def test_installed_apps_remain_visible_when_other_package_manager_fails(self):
+        apt = "vlc"
+        flatpak = "flatpak:com.microsoft.Edge"
+        for working in (apt, flatpak):
+            def query(group, root):
+                if working in group:
+                    return {working}
+                raise EvidenceError("The package list is unavailable.")
+
+            with self.subTest(working=working), patch("apps.appbridge.installed", side_effect=query) as check:
+                self.assertEqual(confirm_installed({apt, flatpak}), {working})
+                self.assertEqual([call.args[0] for call in check.call_args_list], [{apt}, {flatpak}])
+
     def setUp(self):
         self.note = {"appbridge": {
             "apps": [{"windows_name": "Microsoft Edge", "package": "flatpak:com.microsoft.Edge"}],

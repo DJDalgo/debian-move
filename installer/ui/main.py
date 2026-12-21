@@ -130,6 +130,7 @@ class JsonTask(QObject):
 
     def reset(self):
         if self._process.state() == QProcess.ProcessState.NotRunning:
+            self._timer.stop()
             self._report = {}
             self._state = "idle"
             self.changed.emit()
@@ -191,7 +192,7 @@ class JsonTask(QObject):
             report = json.loads(self._output)
             if not isinstance(report, dict) or not self._validate(report):
                 raise ValueError("Unexpected report")
-        except (ValueError, RecursionError):
+        except (ValueError, RecursionError, KeyError, TypeError, AttributeError, OverflowError):
             self._fail()
             return
         self._report = report
@@ -237,14 +238,22 @@ class Setup(QObject):
     def __init__(self, discovery, installation_lab=False):
         super().__init__(discovery)
         self._discovery = discovery
-        self._assessment = JsonTask(self._valid_assessment, timeout=360000, parent=self)
+        self._assessment = JsonTask(self._valid_assessment, timeout=1440000, parent=self)
         self._planning = JsonTask(self._valid_plan, parent=self)
+        self._simulation = JsonTask(self._valid_simulation, timeout=4080000, parent=self)
+        self._check_on_plan = False
         self._browser = JsonTask(self._valid_folders, timeout=90000, parent=self)
+        self._region = JsonTask(self._valid_region, timeout=240000, parent=self)
+        self._region.changed.connect(self._region_updated)
+        self._finish = JsonTask(lambda r: type(r.get("restarting")) is bool and type(r.get("manual")) is bool,
+                                timeout=60000, parent=self)
+        self._finish.changed.connect(self.installationChanged.emit)
         self._installer = JsonTask(lambda result: result.get("session_closed") is True, timeout=0, parent=self)
         self._installation_lab = installation_lab and not discovery.fixture and self.INSTALLER.is_file()
         self._installer.changed.connect(self.installationChanged.emit)
         self._assessment.changed.connect(self._assessed)
-        self._planning.changed.connect(self.changed.emit)
+        self._planning.changed.connect(self._planned)
+        self._simulation.changed.connect(self._simulated)
         self._browser.changed.connect(self._browsed)
         self._profiles = []
         self._apps = []
@@ -254,26 +263,101 @@ class Setup(QObject):
         self._sharing_plan = {}
         self._resize_options = False
 
+    @Slot(result=str)
+    def previewDiagnostics(self):
+        from apps import diagnostics
+        self._diagnostics = diagnostics.preview(live=True)
+        return self._diagnostics
+
+    @Slot(result=str)
+    def exportDiagnostics(self):
+        from apps import diagnostics
+        from PySide6.QtGui import QDesktopServices
+        if not getattr(self, "_diagnostics", ""):
+            return "Review the report first."
+        try:
+            path = diagnostics.save(self._diagnostics)
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent)))
+            return "Saved " + path.name + " in " + path.parent.name + "."
+        except OSError:
+            return "Could not save the ZIP. Check available space and folder permissions."
+
     @staticmethod
     def _valid_assessment(report):
-        return (
-            isinstance(report.get("evidence"), dict)
-            and report["evidence"].get("source") == "live"
-            and isinstance(report.get("profiles"), list)
-            and isinstance(report.get("apps"), list)
-            and isinstance(report.get("drives"), list)
-            and isinstance(report.get("problems"), list)
-        )
+        from installer.assessment.results import valid_assessment
+        return valid_assessment(report)
 
     def _valid_plan(self, report):
-        return (
-            report.get("schema_version") == 1
-            and report.get("source") == ("fixture" if self._discovery.fixture else "live")
-            and (isinstance(report.get("plan"), dict) or isinstance(report.get("blocker"), str))
-        )
+        from installer.assessment.results import valid_plan
+        if not valid_plan(report, self._discovery.fixture):
+            return False
+        resume = self._assessment.report.get("recovery")
+        plan = report.get("plan")
+        if resume and plan:
+            return (not plan.get("windows_shrink") and plan["debian_root_start_lba"] == resume["start"]
+                    and plan["debian_root_sectors"] == resume["count"])
+        return True
+
+    def _valid_region(self, result):
+        from installer.assessment.region import SUPPORTED
+        location = result.get("region")
+        plan = self.proposal.get("plan")
+        if result.get("problem"):
+            return isinstance(result["problem"], str) and location is None
+        if not isinstance(location, dict) or not plan:
+            return False
+        return (location.get("disk") == plan["preserve"]["uuid"]
+                and location.get("start") == plan["debian_root_start_lba"]
+                and location.get("count") == plan["debian_root_sectors"]
+                and location.get("sector") == plan["preserve"]["sector_bytes"]
+                and (location.get("kind") == "empty" and location.get("fingerprint") == ""
+                     or location.get("kind") in SUPPORTED
+                     and bool(re.fullmatch(r"[a-f0-9]{64}", location.get("fingerprint", "")))))
+
+    @Property(str, notify=changed)
+    def signature(self):
+        return (self._region.report.get("region") or {}).get("kind", "")
+
+    @Property(bool, notify=changed)
+    def recovering(self):
+        return bool(self._assessment.report.get("recovery"))
+
+    @Property("QStringList", notify=changed)
+    def warnings(self):
+        return [row["evidence"] + " " + row["action"] for row in self._assessment.report.get("findings", [])
+                if isinstance(row, dict) and row.get("severity") == "warning"
+                and isinstance(row.get("evidence"), str) and isinstance(row.get("action"), str)]
+
+    def _valid_simulation(self, report):
+        suggested = report.get("alternative_gib")
+        problem = report.get("problem")
+        if type(suggested) is not int or not isinstance(problem, str):
+            return False
+        if problem:
+            maximum = (self.proposal.get("plan") or {}).get("capacity_gib", 0)
+            return report.get("proposal") is None and (suggested == 0 or 32 <= suggested < maximum)
+        return suggested == 0 and report.get("proposal") == self.proposal
+
+    @Property(bool, notify=changed)
+    def checkingSize(self):
+        return self._simulation.state == "scanning"
+
+    @Property(str, notify=changed)
+    def resizeProblem(self):
+        if self._simulation.state == "error":
+            return "[R11] The selected size could not be verified against the current drive. Scan again."
+        return self._simulation.report.get("problem", "")
+
+    @Property(int, notify=changed)
+    def alternativeSize(self):
+        return self._simulation.report.get("alternative_gib", 0)
 
     @Property(str, notify=changed)
     def state(self):
+        if self.checkingSize or self._region.state == "scanning":
+            return "scanning"
+        if self._region.state == "error" or self._region.report.get("problem"):
+            return "error"
         state = self._assessment.state
         return state if state in ("scanning", "error") else self._planning.state
 
@@ -287,7 +371,12 @@ class Setup(QObject):
 
     @Property("QStringList", notify=changed)
     def problems(self):
-        return self._assessment.report.get("problems", [])
+        problems = list(self._assessment.report.get("problems", []))
+        if self._region.report.get("problem"):
+            problems.append(self._region.report["problem"])
+        if self._region.state == "error":
+            problems.append("The selected space could not be verified. Scan again before continuing.")
+        return problems
 
     @Property("QVariantList", notify=changed)
     def apps(self):
@@ -338,6 +427,8 @@ class Setup(QObject):
 
     @Property(str, notify=installationChanged)
     def installationState(self):
+        if self._finish.report.get("restarting") is True:
+            return "restarting"
         if self._installer.state == "complete" and self._installer.report.get("installed") is True:
             return "restarting" if self._installer.report.get("restarting") is True else "installed"
         return self._installer.state
@@ -349,12 +440,36 @@ class Setup(QObject):
         except OSError:
             return False
 
-    @Slot(bool, "QVariantMap", bool, bool)
-    def install(self, backup_acknowledged, appbridge, basic_graphics, resize_acknowledged):
+    @Property(bool, notify=installationChanged)
+    def windowsCheck(self):
+        return self._installer.report.get("windows_check") is True
+
+    @Property(bool, notify=installationChanged)
+    def autoWindows(self):
+        return self.windowsCheck and self._installer.report.get("automatic") is True
+
+    @Property(str, notify=installationChanged)
+    def finishStatus(self):
+        if self._finish.report.get("manual"):
+            return "manual"
+        return self._finish.state
+
+    @Slot(bool)
+    def restart(self, windows):
+        if (self.installationState != "installed" or not self._installation_lab
+                or windows and (not self.windowsCheck or self.finishStatus != "idle")):
+            return
+        self._finish.start("/usr/bin/pkexec", [str(self.INSTALLER), "--restart-windows" if windows else "--restart-menu"])
+
+    @Slot(bool, "QVariantMap", bool, bool, bool, bool, bool)
+    def install(self, backup_acknowledged, appbridge, basic_graphics, resize_acknowledged,
+                signature_ok=False, resume_ok=False, windows_first=False):
         plan = self.proposal.get("plan")
         if (not self._installation_lab or not backup_acknowledged or self.state != "complete" or not plan
                 or self.installationState != "idle"
-                or (plan.get("windows_shrink") and not (self._resize_options and resize_acknowledged))):
+                or (plan.get("windows_shrink") and not (
+                    self._resize_options and resize_acknowledged and self._simulation.state == "complete"
+                    and not self.resizeProblem and self._simulation.report.get("proposal") == self.proposal))):
             return
         share = None
         if self._sharing_plan.get("folders"):
@@ -365,6 +480,25 @@ class Setup(QObject):
         approval = {"proposal": self.proposal, "share": share, "backup_acknowledged": True,
                     "basic_graphics": basic_graphics, "resize_checked": self._resize_options,
                     "resize_acknowledged": resize_acknowledged}
+        if not self._valid_plan(self.proposal):
+            return
+        if self.recovering:
+            if not resume_ok:
+                return
+            approval["resume"] = self._assessment.report["recovery"]["token"]
+        if plan.get("windows_shrink"):
+            approval["windows_first"] = windows_first
+            if signature_ok:
+                approval["signature"] = {"disk": plan["preserve"]["uuid"], "kind": "ext_after_resize",
+                    "start": plan["debian_root_start_lba"], "count": plan["debian_root_sectors"],
+                    "sector": plan["preserve"]["sector_bytes"], "fingerprint": ""}
+        else:
+            if not self._valid_region(self._region.report) or not self.signature:
+                return
+            if self.signature != "empty":
+                if not signature_ok:
+                    return
+                approval["signature"] = self._region.report["region"]
         if appbridge.get("apps") or appbridge.get("gaming"):
             approval["appbridge"] = appbridge
         self._installer.start("/usr/bin/pkexec", [str(self.INSTALLER)], json.dumps(approval).encode())
@@ -417,8 +551,12 @@ class Setup(QObject):
     @Slot()
     @Slot(bool)
     def prepare(self, resize_options=False):
-        if self.installationState in ("installed", "restarting", "scanning"):
+        if self.installationState in ("installed", "restarting", "scanning") or self.state == "scanning":
             return
+        self._planning.reset()
+        self._region.reset()
+        self._simulation.reset()
+        self._check_on_plan = False
         if self.installationState in ("error", "complete"):
             self._installer.reset()
         self._resize_options = resize_options and self._installation_lab
@@ -455,6 +593,11 @@ class Setup(QObject):
 
     @Slot(int)
     def propose(self, capacity):
+        if self.state == "scanning":
+            return
+        self._region.reset()
+        self._simulation.reset()
+        self._check_on_plan = self._resize_options and capacity > 0
         args = ["propose"]
         payload = b""
         if not self._discovery.fixture:
@@ -467,18 +610,48 @@ class Setup(QObject):
             args.extend(["--size-gib", str(capacity)])
         self._planning.start(self._discovery.cli, args, payload)
 
+    def _planned(self):
+        if self._planning.state == "complete" and self._check_on_plan:
+            self._check_on_plan = False
+            plan = self.proposal.get("plan") or {}
+            if plan.get("windows_shrink"):
+                self._simulation.start("/usr/bin/pkexec",
+                                       ["/usr/lib/debian-move/debian-move-assessment", "--check-size"],
+                                       json.dumps(plan["capacity_gib"]).encode("ascii"))
+                return
+        plan = self.proposal.get("plan")
+        if (self._installation_lab and self._planning.state == "complete" and plan
+                and not plan.get("windows_shrink")):
+            self._region.start("/usr/bin/pkexec",
+                               ["/usr/lib/debian-move/debian-move-assessment", "--check-region"],
+                               json.dumps(plan["capacity_gib"]).encode("ascii"))
+            return
+        self.changed.emit()
+
+    def _region_updated(self):
+        # Reset runs while the previous plan is still visible. Publishing it
+        # would skip the size check and advance to the next page too early.
+        if self._region.state != "idle":
+            self.changed.emit()
+
+    def _simulated(self):
+        if self._simulation.state != "idle":
+            self.changed.emit()
+
     def _assessed(self):
         if self._assessment.state == "complete":
             self._profiles = self._assessment.report["profiles"]
             self._apps = self._assessment.report["apps"]
             self._drives = self._assessment.report["drives"]
-            self.propose(0)
+            self.propose((self._assessment.report.get("recovery") or {}).get("capacity", 0))
         self.changed.emit()
 
     @Slot()
     def stop(self):
         self._assessment.stop()
         self._planning.stop()
+        self._simulation.stop()
+        self._region.stop()
         self._browser.stop()
 
 

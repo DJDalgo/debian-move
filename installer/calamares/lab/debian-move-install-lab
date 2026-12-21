@@ -1,6 +1,10 @@
 #!/bin/sh
 set -eu
+umask 022
 
-test "$#" -eq 0
+case "$#:${1-}" in
+    0:|1:--restart-windows|1:--restart-menu) ;;
+    *) exit 2 ;;
+esac
 cd /opt/debian-move-lab
-exec /usr/bin/python3 -E -s -m installer.calamares.lab.launch
+exec /usr/bin/python3 -E -s -m installer.calamares.lab.launch "$@"

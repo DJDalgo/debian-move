@@ -48,12 +48,17 @@ pub fn approve(note: Value) -> Result<Value, &'static str> {
     let review = "Review the setup and confirm your backup before installing.";
     let fields = note.as_object().ok_or(review)?;
     let required = ["proposal", "share", "backup_acknowledged"];
-    let booleans = ["basic_graphics", "resize_checked", "resize_acknowledged"];
+    let booleans = [
+        "basic_graphics",
+        "resize_checked",
+        "resize_acknowledged",
+        "windows_first",
+    ];
     if !required.iter().all(|key| fields.contains_key(*key))
         || fields.keys().any(|key| {
             !required.contains(&key.as_str())
                 && !booleans.contains(&key.as_str())
-                && key != "appbridge"
+                && !matches!(key.as_str(), "appbridge" | "signature" | "resume")
         })
         || note["backup_acknowledged"] != true
         || booleans
@@ -80,6 +85,43 @@ pub fn approve(note: Value) -> Result<Value, &'static str> {
         && (note["resize_checked"] != true || note["resize_acknowledged"] != true)
     {
         return Err("Review and confirm the Windows resize before installing.");
+    }
+    if let Some(resume) = fields.get("resume") {
+        if !resume
+            .as_str()
+            .is_some_and(|s| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit()))
+            || !proposal["plan"]["windows_shrink"].is_null()
+        {
+            return Err(review);
+        }
+    }
+    if let Some(sig) = fields.get("signature") {
+        let p = &proposal["plan"];
+        let conditional = sig["kind"] == "ext_after_resize";
+        if sig.as_object().map(|o| o.len()) != Some(6)
+            || sig["disk"] != p["preserve"]["uuid"]
+            || sig["sector"] != p["preserve"]["sector_bytes"]
+            || !matches!(sig["sector"].as_u64(), Some(512 | 4096))
+            || sig["start"] != p["debian_root_start_lba"]
+            || sig["count"] != p["debian_root_sectors"]
+            || sig["start"].as_u64().unwrap_or(0) == 0
+            || sig["count"].as_u64().unwrap_or(0) == 0
+            || conditional == p["windows_shrink"].is_null()
+            || if conditional {
+                sig["fingerprint"] != ""
+            } else {
+                !matches!(
+                    sig["kind"].as_str(),
+                    Some("ext4" | "ext3" | "ext2" | "xfs" | "ntfs")
+                ) || !sig["fingerprint"]
+                    .as_str()
+                    .is_some_and(|s| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit()))
+            }
+        {
+            return Err(
+                "Review the exact installation region before clearing old filesystem markers.",
+            );
+        }
     }
     Ok(note)
 }

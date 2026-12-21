@@ -2,5 +2,25 @@
 /dist/
 /target/
 /move-apps.json
+
+# Keep local boot media and disposable virtual disks out of source control.
+*.iso
+*.qcow2
+*.vhd
+*.vhdx
+*.vmdk
+*.squashfs
+*.img
+*.raw
+*.iso.tmp
+*.iso.part
+
+# Local tools and test output
+.venv/
+.pytest_cache/
+.coverage
+.DS_Store
+Thumbs.db
+
 __pycache__/
 *.pyc

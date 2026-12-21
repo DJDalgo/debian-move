@@ -1,0 +1,23 @@
+[Unit]
+Description=Record Debian Move power and package checks
+After=local-fs.target systemd-logind.service
+Before=debian-move-appbridge.service
+ConditionPathExists=/var/lib/debian-move/appbridge.json
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/usr/lib/debian-move
+ExecStart=/usr/bin/python3 -E -s -m apps.power boot
+ExecStop=/usr/bin/python3 -E -s -m apps.power stop
+TimeoutStartSec=16s
+TimeoutStopSec=16s
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/debian-move
+PrivateTmp=yes
+NoNewPrivileges=yes
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

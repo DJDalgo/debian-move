@@ -10,7 +10,7 @@ from installer.assessment.live import ENVIRONMENT, MAX_RESULT
 from installer.assessment.windows import EvidenceError
 from installer.calamares.handoff import partitions_after_resize, verify_record
 from installer.calamares.lab.queue import (
-    COMPLETION, PROJECT, RUN_NOTE, folder_requests, installer_mode, reviewed_note, windows_menu_helper,
+    COMPLETION, PROJECT, RUN_NOTE, finish_request, folder_requests, installer_mode, reviewed_note, windows_menu_helper,
 )
 
 
@@ -63,13 +63,20 @@ def launch(payload):
     if COMPLETION.is_file():
         marker = json.loads(COMPLETION.read_text())
         if marker.get("approval") == digest:
-            result.update(installed=True, restarting=marker.get("restarting") is True)
+            result.update(installed=True, restarting=marker.get("restarting") is True,
+                          windows_check=marker.get("windows_check") is True,
+                          automatic=marker.get("automatic") is True)
     print(json.dumps(result))
 
 
 if __name__ == "__main__":
     try:
-        launch(sys.stdin.buffer.read(MAX_RESULT + 1))
+        if sys.argv[1:] in (["--restart-windows"], ["--restart-menu"]):
+            print(json.dumps(finish_request(sys.argv[1] == "--restart-windows")))
+        elif len(sys.argv) == 1:
+            launch(sys.stdin.buffer.read(MAX_RESULT + 1))
+        else:
+            raise SystemExit(2)
     except (EvidenceError, OSError, TypeError, ValueError, KeyError, RecursionError) as error:
         print(str(error) if isinstance(error, EvidenceError) else "The installer session could not start.",
               file=sys.stderr)

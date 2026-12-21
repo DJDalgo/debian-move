@@ -1,0 +1,15 @@
+#!/bin/sh
+
+[ "$1" != lo ] || exit 0
+case "$2" in
+    up|vpn-up) ;;
+    connectivity-change) [ "$CONNECTIVITY_STATE" = FULL ] || exit 0 ;;
+    *) exit 0 ;;
+esac
+
+[ -f /var/lib/debian-move/appbridge.json ] || exit 0
+[ ! -e /var/lib/debian-move/apps-complete ] || exit 0
+# Record a new connection, never trust the interface name or event data as a command.
+umask 077
+/usr/bin/touch /run/debian-move-online
+exec /usr/bin/systemctl start --no-block debian-move-appbridge.service

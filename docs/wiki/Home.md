@@ -2,7 +2,7 @@
 
 Debian Move helps you install Debian alongside Windows. Its startup menu lets you choose either system, and AppBridge helps you bring over the files and apps you use.
 
-**1.0 Test 10 is awaiting a physical laptop test.** Use a spare compatible PC and a separate, verified backup. Older downloads have their own instructions.
+**Debian Move 1.0 is available.** Start with the [1.0 release](https://github.com/DJDalgo/debian-move/releases/tag/v1.0.0) and a verified backup. The included installer displays **1.0 Test 10**, the build that passed the laptop trial. Older downloads have their own instructions.
 
 | I want to… | Start here |
 | --- | --- |

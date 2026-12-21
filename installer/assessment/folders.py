@@ -54,8 +54,13 @@ def check_ntfs_entry(fd):
     # NTFS-3G exports the on-disk flags in network byte order. An unavailable
     # flag record is ambiguous, so it cannot be used to approve a writable path.
     flags = os.getxattr(fd, "system.ntfs_attrib_be")
-    if len(flags) != 4 or int.from_bytes(flags, "big") & 0x4400:
-        raise EvidenceError("A selected folder contains a Windows link or encrypted item.")
+    if len(flags) != 4:
+        raise EvidenceError("Debian cannot verify the Windows file attributes.")
+    bits = int.from_bytes(flags, "big")
+    if bits & (0x1000 | 0x40000 | 0x400000):
+        raise EvidenceError("[F12] Online-only files need downloading in Windows. Choose Always keep on this device there.")
+    if bits & 0x4400:
+        raise EvidenceError("[F13] The selected folder contains a Windows link or encrypted item.")
 
 
 @contextmanager

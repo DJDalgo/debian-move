@@ -5,9 +5,11 @@ ConditionPathExists=/var/lib/debian-move/appbridge.json
 ConditionPathExists=!/var/lib/debian-move/apps-complete
 
 [Service]
-Type=oneshot
+Type=exec
+KillMode=mixed
+TimeoutStopSec=150s
 RuntimeDirectory=debian-move-appbridge
-TimeoutStartSec=3h
+TimeoutStartSec=30s
 Nice=5
 UMask=0022
 Environment=DEBIAN_FRONTEND=noninteractive

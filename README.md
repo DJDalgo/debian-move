@@ -4,6 +4,7 @@
 <h1 align="center">Debian Move</h1>
 <p align="center"><strong>Try Debian on your Windows PC. Keep both systems and open the files you already have.</strong></p>
 <p align="center">
+  <a href="https://github.com/DJDalgo/debian-move/releases/tag/v1.0.0">Download 1.0</a> ·
   <a href="docs/wiki/Download-and-boot.md">Make an installation USB</a> ·
   <a href="docs/wiki/Home.md">Read the guide</a> ·
   <a href="docs/wiki/Troubleshooting.md">Get help</a>
@@ -12,7 +13,7 @@
 Debian Move is an independent installer for people moving from Windows to Linux. It sets up a Debian 13 desktop, lets you choose Windows or Debian at startup, and helps you bring over your folders, apps, and supported settings.
 
 > [!IMPORTANT]
-> **1.0 Test 10 is a hardware trial.** The current Companion and installer have passed a disposable Windows 11 NVMe test. The next step is a physical laptop test. The [Releases page](https://github.com/DJDalgo/debian-move/releases) may list older previews with different steps. Check the version before using a download.
+> **1.0 is ready.** This release contains the Companion and installer validated by the project owner on a laptop. The installer still displays **1.0 Test 10** because the release preserves the tested binaries. Keep an independent backup before resizing a drive.
 
 ## Start here
 
@@ -44,7 +45,7 @@ If the USB or installed desktop freezes during startup, choose **Basic graphics*
 
 ## Project status
 
-The Test 10 VM run completed a 100 GiB resize, reached both desktops, checked that files could be edited in both systems, installed all 18 selected apps, and completed 20 data collections. See the [test record](docs/test10-results.md) and the [1.0 release checklist](docs/release-1.0.md) for what still needs hardware evidence.
+The Test 10 VM run completed a 100 GiB resize, reached both desktops, checked that files could be edited in both systems, installed all 18 selected apps, and completed 20 data collections. The project owner then confirmed the flow worked on their laptop. See the [test record](docs/test10-results.md) and [known limitations](RELEASE-NOTES.md).
 
 [Report a problem](https://github.com/DJDalgo/debian-move/issues/new/choose) · [Contribute](CONTRIBUTING.md) · [Development setup](docs/development.md) · [Release notes](RELEASE-NOTES.md) · [Salsa mirror](https://salsa.debian.org/Sharkfin/debian-move)
 

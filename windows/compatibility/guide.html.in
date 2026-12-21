@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Debian Move {{build}} · Start here</title>
+<style>
+*{box-sizing:border-box}
+html{font:17px/1.53 "Segoe UI",system-ui,sans-serif;color:#20283c;background:#f7f7fa}
+body{margin:0}
+main,header>div{max-width:52rem;margin:auto;padding:2rem clamp(1.05rem,4vw,2.4rem)}
+header{background:#1c2138;color:white}
+header>div{display:flex;align-items:center;gap:1.05rem}
+svg{width:3.7rem;height:3.7rem;flex:none;border:1px solid #525874;border-radius:26%}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.2;letter-spacing:-.02em}
+h1{font-size:clamp(1.5rem,5vw,2.2rem)}
+h2{font-size:1.44rem;margin-bottom:.75rem}
+h3{font-size:1.08rem;margin-bottom:.25rem}
+header p,.kicker{font-size:.79rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:#ffbdc7;margin-bottom:.32rem}
+.kicker{color:#9e164c}a{color:#8f1349;text-underline-offset:.2em}
+a:focus-visible,summary:focus-visible{outline:3px solid #1972a3;outline-offset:3px}
+section{padding:1.7rem 0;border-bottom:1px solid #d5d9e3}
+section:first-child{padding-top:0}p+p{margin-top:.7rem}
+nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.1rem 0}
+nav a{font-weight:650;text-decoration:none;background:white;border:1px solid #cbcfd9;border-radius:12px;padding:1rem}
+nav a:hover{border-color:currentColor}nav span{display:block;color:#43495d;font-size:.92em;font-weight:400;margin:.22rem 0 .4rem}
+aside{padding:1rem 1.2rem;border-left:4px solid #bc6931;background:#fff2df;color:#562c18}
+ol{padding-left:1.55rem;margin:.75rem 0}
+li{padding-left:.32rem;margin:.65rem 0}
+li::marker{font-weight:700;color:#9e164c}
+.steps{list-style:none;padding-left:0;counter-reset:item}
+.steps>li{position:relative;padding-left:2.55rem;counter-increment:item;margin:1.18rem 0;break-inside:avoid}
+.steps>li::before{content:counter(item);position:absolute;left:0;top:0;width:1.8rem;line-height:1.8rem;text-align:center;border-radius:50%;background:#272e49;color:white;font-weight:650;font-size:.9rem}
+code{font: .85rem/1.5 Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+.block{display:block;margin:.45rem 0;background:#e8eaf2;padding:.65rem;border-radius:.3rem;user-select:all}
+small,footer{font-size:.88rem;color:#484c62}footer{padding-top:1rem}
+@media(max-width:620px){nav{grid-template-columns:1fr}header>div{gap:.65rem}svg{width:2.9rem;height:2.9rem}.steps>li{padding-left:2.2rem}}
+@media print{html{font-size:10pt;background:white}main,header>div{padding:.35rem}header,header p,.steps>li::before{color:#171727;background:white}nav,svg{display:none}section{padding:1rem 0}.block{border:1px solid #bbb}#installed{break-before:page}h2,h3{break-after:avoid}}
+</style>
+</head>
+<body>
+<header><div>{{logo}}<div><p>Debian Move · {{build}}</p><h1>Set up your test laptop</h1></div></div></header>
+<main>
+<section>
+<h2>Which laptop setup do you have?</h2>
+<nav aria-label="Choose a path">
+<a href="#installed">Debian Move Test 9 is installed<span>Update AppBridge on Debian. Keep your current partitions and choices.</span>Repair the existing setup →</a>
+<a href="#new">I’m starting from Windows<span>Use the Windows Companion to check the laptop and write the included installer to a spare USB.</span>Make a bootable USB →</a>
+</nav>
+<aside><strong>Back up your files first.</strong> This unofficial trial can change partitions. Open several files from a separate backup, disconnect that drive and plug the laptop into power. Stop if the drive is failing or the plan is unfamiliar.</aside>
+</section>
+<section id="new">
+<p class="kicker">Fresh installation · Start in Windows</p>
+<h2>Use Debian Move Companion.exe</h2>
+<p>Use a spare x64 Windows 10 or 11 PC with UEFI, Secure Boot off, one unencrypted Windows installation and a healthy basic GPT drive. If Windows reports BitLocker, device encryption or an unsupported layout, stop here. Do not remove protection or change firmware settings just to make a check pass.</p>
+<p>Use a spare x64 Windows 10 or 11 PC with .NET Framework 4.8, UEFI, GPT, Secure Boot off and one healthy, unencrypted Windows drive. Allow 2.2 GB of temporary space for the installer, plus the space for Debian. Stop for BitLocker, RAID, an existing Linux installation, or a request to bypass a safety check.</p>
+<ol class="steps">
+<li><h3>Check Windows</h3>Copy this folder to the laptop’s internal drive. Check the <a href="#verify">file fingerprint</a>. Open the Companion as your normal user. Choose <b>Check this PC</b> and then <b>Check as administrator</b> if prompted. Review the results. Turning off Fast Startup in the Companion also disables hibernation. Choose <b>Scan Windows</b> and wait for it to pass before starting setup.</li>
+<li><h3>Write a spare USB</h3>Select <b>Make a USB → Use included installer</b>. Rufus and the installer are inside the app. Insert an empty USB of at least 4 GB. Choose <b>Open Rufus</b>. Verify the USB name and capacity, and confirm the selected image. <b>Start erases the selected USB.</b> Use <b>DD Image mode</b> if asked. Wait until Rufus shows <b>READY</b> without an error, then close it. Decline any Windows prompt to format the USB.</li>
+<li><h3>Start the installer</h3>Confirm that Rufus finished without errors. If the USB page is still open, choose <b>My USB is ready</b>. Select <b>Enable reminder</b> to reopen the check at your next Windows sign-in. Save your work and choose <b>Shut down fully</b>. Turn on the laptop, open its startup menu and select the UEFI entry for the USB. Try <b>B</b> for Basic graphics if the normal screen freezes. Stop on repeated SQUASHFS errors and check the USB.</li>
+<li><h3>Review the space and files</h3>Choose dual boot. Prefer existing unallocated space. Review any proposed shrink and the remaining Windows size. Allow 32 GiB or more for Debian and extra space for apps and games. Stop if unfamiliar data or old filesystem signatures appear. Check your Windows account and app selections. Editing or deleting a shared file affects the same original in both systems. Keep cloud files downloaded locally.</li>
+<li><h3>Finish in Windows</h3>Create your Debian login and wait for <b>Debian is installed</b>. Take out the USB when the screen goes dark during restart. After a resize, the installer requests one Windows boot. Press <b>W</b> for Windows if the menu appears. Sign in with the same account and follow <a href="#windows">Verify Windows</a>.</li>
+</ol>
+<p><b>If setup stopped after you approved a resize</b>, Windows may already be smaller. Save diagnostics and choose <b>Scan again</b>. Leave the space unallocated. If Windows needs a check, follow <a href="#windows">Verify Windows</a>. Never approve a second resize to retry the first one.</p>
+</section>
+<section id="installed">
+<p class="kicker">Existing Test 9 · Start in Debian</p>
+<h2>Update AppBridge without reinstalling</h2>
+<p>Keep the current installation. Do not start a second resize. This update replaces Debian Move services and keeps your approved choices. It cannot replace the bootloader, recover discarded requests or guarantee that a broken package can be repaired.</p>
+<ol>
+<li>Copy <b>AppBridge-Recovery.pyz</b> to Downloads in Debian. Close AppBridge and let any running updates finish. Open Terminal in that folder. Compare this result with the <a href="#verify">recovery fingerprint</a> below.<code class="block">sha256sum AppBridge-Recovery.pyz</code></li>
+<li>Check the existing plan. Stop on a warning or unexpected selection.<code class="block">sudo python3 -I AppBridge-Recovery.pyz --check</code></li>
+<li>Only after that succeeds, apply the update. A private backup stays on the laptop.<code class="block">sudo python3 -I AppBridge-Recovery.pyz --apply</code></li>
+<li>Restart Debian. Open <b>AppBridge</b> and export diagnostics before any repair. If Windows folders need a drive check, restart into Windows and follow the steps below.</li>
+</ol>
+</section>
+<section id="windows">
+<p class="kicker">After a resize or a drive warning</p>
+<h2>Verify Windows before sharing files</h2>
+<p>Let Windows complete any automatic checks. The reminder opens the check page for this account for up to seven days. You can also open the full Companion and choose <b>Verify Windows</b>. Choose <b>Check as administrator</b> to read all the results.</p>
+<p>If offered, review <b>Schedule a drive check</b> and the drive letter. This requests a full filesystem check at startup. Restart as prompted. <b>Choose Windows at every restart until the check finishes.</b> Do not interrupt it. Sign back in and run <b>Scan Windows</b>. Only after it passes, save work and choose <b>Shut down fully</b>. Power on and select Debian. If the screen freezes, use <b>Debian (basic graphics)</b>. This may limit animation and gestures.</p>
+<p><b>If setup stopped after reserving space</b>, leave that space unallocated. Once Windows checks pass and the PC is fully off, start the installer USB again. Resume only if the installer offers the same space and explicitly says it will keep the Windows size unchanged. Stop if it proposes another shrink or asks you to remove a partition.</p>
+</section>
+<section>
+<p class="kicker">In Debian</p>
+<h2>Finish in AppBridge</h2>
+<p>Connect to the internet, complete any browser sign-in, then choose <b>Start downloads</b> or <b>Start when online</b>. <b>Continue offline</b> waits for a new connection. Check Apps, Windows files and App data separately. Files can connect while offline. A pending Windows check can hold back folders without blocking downloads.</p>
+<p><b>No automatic match</b> lists Windows entries without a suggestion. Skip Windows components and updaters. If you still need an app, look for it in Software. Some Windows apps share the same Linux replacement, so your install count can be smaller than the number detected.</p>
+<p>If Debian packages stall, note the first package and error. Use <b>Finish Debian package setup</b> only if offered. Review any proposed dependency changes before approving them. Stop if the same failure repeats. Export diagnostics and inspect the ZIP before sharing. Leave the laptop plugged in while apps are being configured. If a power request is paused, wait for the message to offer a new power action and confirm it in GNOME.</p>
+<p>Try a disposable document in both systems. Open one Debian app and one Flathub app. Check your imported settings and the separate copies in <b>Home → Windows AppBridge</b>. Sign in to apps again where needed. Keep your backup.</p>
+</section>
+<section id="verify">
+<h2>Verify this copy</h2>
+<p>This local Companion is unsigned. Use the original build and compare its SHA-256 with the value supplied separately. Stop if it differs or Windows blocks the app. In the trial folder, open PowerShell and run</p>
+<code class="block">Get-FileHash -LiteralPath '.\Debian Move Companion.exe' -Algorithm SHA256</code>
+<b>Windows Companion</b><code class="block">{{exe}}</code>
+<b>Debian recovery update</b><code class="block">{{recovery}}</code>
+<b>Installer inside the Companion</b><code class="block">{{iso}}</code>
+<small>The optional <b>Save ISO copy</b> button exports the installer. Compare its digest with ISO-SHA256SUMS. Keep the notices, licenses and Rufus source with this package.</small>
+</section>
+<footer>Debian Move {{build}} · Unofficial hardware trial · Keep a copy of this guide on another device.</footer>
+</main></body></html>

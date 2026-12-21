@@ -14,23 +14,32 @@ MoveShell {
     readonly property int copied: state.data.filter(s => ["imported","copied","preserved"].includes(s.state)).length
     readonly property bool waiting: state.data.some(s => ["waiting_for_windows","source_unavailable"].includes(s.state))
     readonly property bool copying: state.data.some(s => s.state === "copying")
-    readonly property bool reconnect: state.sharing && !connected && !copying
+    readonly property bool reconnect: state.sharing && (!state.shares.length || state.shares.some(s => ["blocked","disconnected"].includes(s.state))) && !copying
+    readonly property bool retryImport: !state.sharing && !copying && state.data.some(s => ["in_use","copy_failed","source_unavailable","waiting_for_windows"].includes(s.state))
         && !state.shares.some(s => s.state === "checking")
-    readonly property bool issue: state.error || failed > 0 || state.shares.some(s => s.state === "blocked")
-        || state.data.some(s => s.state === "copy_failed") || state.startup === "windows_first" || waiting
+    readonly property bool issue: state.error || !!state.repair || failed > 0 || state.shares.some(s => s.state === "blocked")
+        || state.data.some(s => ["copy_failed","in_use","local_required","incompatible"].includes(s.state)) || state.startup === "windows_first" || waiting
     readonly property real fraction: totalApps > 0 ? installed / totalApps : 1
     readonly property string headline: state.error ? qsTr("Setup history unavailable")
         : state.running ? qsTr("Setting up your apps") : issue ? qsTr("A few things to check")
         : remaining ? qsTr("Ready to download") : copying ? qsTr("Copying your data") : qsTr("Welcome to Debian")
     property int section: 0
+    property string powerAction: ""
     property int listPage: 0
+    property bool showUnmatched: false
+    readonly property var unmatched: state.manual || []
+    property int unmatchedPage: 0
+    readonly property int unmatchedPages: Math.max(1, Math.ceil(unmatched.length / perPage))
+    readonly property int currentUnmatched: Math.min(unmatchedPage, unmatchedPages - 1)
     readonly property int perPage: 8
     readonly property var results: {
         const part = query.text.trim().toLowerCase()
         const filter = types.currentIndex
         return state.apps.filter(a => (!part || a.name.toLowerCase().includes(part)
             || a.detail.toLowerCase().includes(part)) && (filter === 0 || filter === 1 && a.state !== "installed"
-            || filter === 2 && a.state === "installed" || filter === 3 && a.alternative))
+            || filter === 2 && a.state === "installed" || filter === 3 && a.alternative
+            || filter === 4 && a.state === "failed" || filter === 5 && a.origin === "Debian"
+            || filter === 6 && a.origin === "Flathub"))
     }
     readonly property int pages: Math.max(1, Math.ceil(results.length / perPage))
     readonly property int pageNumber: Math.min(listPage,pages-1)
@@ -95,6 +104,7 @@ MoveShell {
         property string action: ""
         property string detail: row.detail || ""
         property bool accessibleFolder: false
+        property bool expanded: false
         Layout.fillWidth: true
         spacing: 7
         RowLayout {
@@ -120,6 +130,26 @@ MoveShell {
                 onClicked: win.dashboard.openFolder(entry.action,entry.row.name)
             }
         }
+        Blurb {
+            visible: !!entry.row.explanation
+            text: entry.row.explanation || ""
+            color: win.warm; size: 14
+        }
+        RowLayout {
+            visible: !!entry.row.package
+            MoveButton {
+                theme: win; flatAction: true; small: true
+                text: entry.expanded ? qsTr("Hide details") : qsTr("Details")
+                onClicked: entry.expanded = !entry.expanded
+            }
+            MoveButton {
+                theme: win; small: true; text: qsTr("Retry this app")
+                visible: !!entry.row.retry && !win.state.awaitNetwork
+                enabled: !win.dashboard.busy && !win.state.running
+                onClicked: win.dashboard.retryOne(entry.row.package)
+            }
+        }
+        Blurb { visible: entry.expanded; size: 14; text: (entry.row.origin || "") + "  ·  " + (entry.row.package || "") }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: win.lineColor }
     }
 
@@ -163,10 +193,90 @@ MoveShell {
                 text: win.dashboard.notice
             }
 
+            MoveCard {
+                theme: win
+                objectName: "networkPrompt"
+                visible: !!win.state.awaitNetwork && !win.dashboard.released
+                Blurb {
+                    objectName: "networkHeading"
+                    strong: true; size: 19
+                    text: win.dashboard.connectivity === "online" ? qsTr("Internet connected")
+                        : win.dashboard.connectivity === "portal" ? qsTr("Finish signing in to Wi-Fi")
+                        : win.dashboard.connectivity === "limited" ? qsTr("Check your internet connection")
+                        : win.dashboard.connectivity === "offline" ? qsTr("Connect to the internet")
+                        : qsTr("Ready to start your downloads?")
+                }
+                Blurb {
+                    objectName: "networkHelp"
+                    text: (win.dashboard.connectivity === "online"
+                           ? qsTr("Start your approved downloads from Debian and Flathub.")
+                           : qsTr("Join Wi-Fi or plug in a network cable. AppBridge will check each software source separately."))
+                        + " " + qsTr("Choose Continue offline to wait for the next connection.")
+                        + (win.state.sharing ? " " + qsTr("App downloads do not need access to your Windows folders.") : "")
+                }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    MoveButton {
+                        theme: win; small: true; text: qsTr("Open network settings")
+                        onClicked: win.dashboard.networkSettings()
+                    }
+                    MoveButton {
+                        theme: win; small: true; highlightedAction: true
+                        text: win.dashboard.connectivity === "online" ? qsTr("Start downloads") : qsTr("Start when online")
+                        onClicked: win.dashboard.ready()
+                    }
+                    MoveButton {
+                        theme: win; small: true; text: qsTr("Continue offline"); flatAction: true
+                        onClicked: { win.dashboard.offline(); win.close() }
+                    }
+                }
+            }
+            MoveCard {
+                theme: win
+                objectName: "packageHelp"
+                visible: !!win.state.repair && (win.section === 0 || win.section === 1)
+                Blurb { strong: true; size: 17; text: qsTr("Debian packages need a check") }
+                Blurb { text: win.state.repairText || "" }
+                Blurb {
+                    visible: ["configure", "script"].includes(win.state.repair)
+                    text: qsTr("With administrator approval, Debian will finish configuring all unpacked packages, then recheck the package list. This can run their setup scripts. Keep the computer plugged in.")
+                }
+                Blurb {
+                    visible: !!win.state.changes; text: qsTr("Review these changes before continuing. AppBridge will refuse package removals.") + "\n" + (win.state.changes || "")
+                }
+                MoveButton {
+                    theme: win; small: true; objectName: "finishPackages"
+                    visible: ["configure","script"].includes(win.state.repair)
+                    enabled: !win.dashboard.busy && !win.state.running
+                    text: qsTr("Finish Debian package setup")
+                    onClicked: win.dashboard.request("configure")
+                }
+                MoveButton {
+                    theme: win; small: true
+                    visible: ["dependencies","changed"].includes(win.state.repair)
+                    enabled: !win.dashboard.busy && !win.state.running
+                    text: win.state.changes ? qsTr("Apply reviewed repair") : qsTr("Review proposed repair")
+                    onClicked: win.dashboard.request(win.state.changes ? "repair" : "preview")
+                }
+            }
+            MoveNote {
+                theme: win
+                visible: win.state.running && !!win.state.operation && !["install","retry"].includes(win.state.operation)
+                text: qsTr("Checking package setup. You can leave AppBridge open while Debian finishes.")
+            }
             ColumnLayout {
                 Layout.fillWidth: true
                 visible: win.section === 0 && !win.state.error
                 spacing: 17
+                MoveNote {
+                    objectName: "overviewFolderHelp"
+                    theme: win; warning: true
+                    visible: win.waiting || win.reconnect
+                    text: win.state.folderNote || (win.state.verifyWindows
+                        ? qsTr("Start Windows to finish its drive check. Shut down fully and start Debian. AppBridge will check again.")
+                        : qsTr("Open Windows files for the latest connection check."))
+                }
                 MoveCard {
                     theme: win
                     color: win.dark ? "#282944" : "#eeefff"
@@ -220,12 +330,18 @@ MoveShell {
                             }
                             Blurb {
                                 text: win.remaining ? win.state.running ? qsTr("You can close this window. Downloads will continue in the background.")
-                                      : qsTr("Connect to the internet. AppBridge retries pending downloads automatically.")
+                                      : win.failed ? qsTr("Open Apps for details and recovery options.")
+                                      : qsTr("AppBridge checks each source before downloading.")
                                       : win.totalApps ? qsTr("Open your apps from the GNOME overview. Some apps need you to sign in again.")
                                                      : qsTr("You can add more apps from Software in Debian.")
                             }
                         }
                     }
+                }
+                Blurb {
+                    visible: !!win.state.summary
+                    text: !win.state.summary ? "" : qsTr("%1 found in Windows  ·  %2 selected for Debian  ·  %3 pending  ·  %4 failed")
+                        .arg(win.state.detected).arg(win.totalApps).arg(win.state.summary.pending).arg(win.failed)
                 }
                 GridLayout {
                     Layout.fillWidth: true
@@ -252,6 +368,52 @@ MoveShell {
                             : win.state.data.length ? qsTr("%1 saved collections").arg(win.copied) : qsTr("No imports")
                     }
                 }
+                MoveCard {
+                    theme: win
+                    visible: !!win.state.summary
+                    Blurb { strong: true; text: win.state.summary && win.state.summary.complete
+                            ? qsTr("Automatic steps finished") : qsTr("Migration report") }
+                    Blurb {
+                        text: !win.state.summary ? "" : qsTr("%1 folders connected  ·  %2 collections imported  ·  %3 saved as copies  ·  %4 imports pending")
+                            .arg(win.connected).arg(win.state.summary.imported).arg(win.state.summary.copies).arg(win.state.summary.pending_data)
+                    }
+                    MoveButton {
+                        objectName: "unmatchedToggle"
+                        visible: win.unmatched.length > 0
+                        theme: win; small: true
+                        text: win.showUnmatched ? qsTr("Hide unmatched entries")
+                              : qsTr("No automatic match (%1)").arg(win.unmatched.length)
+                        onClicked: { win.unmatchedPage = 0; win.showUnmatched = !win.showUnmatched }
+                    }
+                    Blurb {
+                        visible: win.showUnmatched && win.unmatched.length > 0
+                        text: qsTr("You can skip Windows components and updaters. If you still need an app listed here, look for it in Software.")
+                    }
+                    Blurb {
+                        objectName: "unmatchedNames"
+                        visible: win.showUnmatched && win.unmatched.length > 0
+                        text: visible ? win.unmatched.slice(win.currentUnmatched * win.perPage,
+                                  (win.currentUnmatched + 1) * win.perPage).join("\n") : ""
+                    }
+                    RowLayout {
+                        visible: win.showUnmatched && win.unmatchedPages > 1
+                        MoveButton {
+                            theme: win; small: true; text: qsTr("Previous")
+                            enabled: win.currentUnmatched > 0
+                            onClicked: win.unmatchedPage = win.currentUnmatched - 1
+                        }
+                        Blurb {
+                            horizontalAlignment: Text.AlignHCenter
+                            text: qsTr("%1 of %2").arg(win.currentUnmatched + 1).arg(win.unmatchedPages)
+                        }
+                        MoveButton {
+                            objectName: "moreUnmatched"
+                            theme: win; small: true; text: qsTr("Next")
+                            enabled: win.currentUnmatched + 1 < win.unmatchedPages
+                            onClicked: win.unmatchedPage = win.currentUnmatched + 1
+                        }
+                    }
+                }
                 MoveNote {
                     theme: win
                     visible: win.state.startup === "windows_first" || !!win.state.basic
@@ -261,9 +423,9 @@ MoveShell {
                         : qsTr("Basic graphics is active. Open Startup for help restoring accelerated graphics.")
                 }
                 MoveNote {
-                    theme: win; warning: win.waiting || win.reconnect
-                    text: warning ? qsTr("Start Windows to finish any drive checks, then shut it down fully and start Debian. AppBridge will check again.")
-                        : qsTr("You can reopen this window any time. Press the Super key and search for AppBridge.")
+                    visible: !win.waiting && !win.reconnect
+                    theme: win
+                    text: qsTr("You can reopen this window any time. Press the Super key and search for AppBridge.")
                 }
             }
 
@@ -275,7 +437,8 @@ MoveShell {
                     theme: win; visible: win.remaining > 0
                     warning: win.failed > 0
                     text: win.state.running ? qsTr("AppBridge is running. Please keep this computer online.")
-                        : qsTr("Downloads retry every 10 minutes. Check your internet connection and available disk space, or try again now.")
+                        : win.failed ? qsTr("Review the reason shown with each app. You can retry one app at a time.")
+                        : qsTr("AppBridge retries temporary download problems automatically.")
                 }
                 MoveCard {
                     theme: win
@@ -300,7 +463,8 @@ MoveShell {
                             id: types
                             objectName: "dashboardFilter"
                             Accessible.name: qsTr("Filter app results")
-                            model: [qsTr("All apps"),qsTr("Pending"),qsTr("Installed"),qsTr("Alternatives")]
+                            model: [qsTr("All apps"),qsTr("Pending"),qsTr("Installed"),qsTr("Alternatives"),
+                                    qsTr("Failed"),qsTr("Debian"),qsTr("Flathub")]
                             Layout.preferredWidth: 150
                             implicitHeight: 40
                             onCurrentIndexChanged: win.listPage = 0
@@ -342,6 +506,14 @@ MoveShell {
                     text: win.state.writable ? qsTr("Read and write is on. Editing or deleting a file in Debian also changes it in Windows.")
                                              : qsTr("Read-only access is on. Edit these files in Windows or save a separate copy in Debian.")
                 }
+                MoveNote {
+                    objectName: "folderHelp"
+                    theme: win; warning: true
+                    visible: win.state.sharing && (win.copying || win.reconnect || !!win.state.folderNote)
+                    text: win.copying ? qsTr("Folders will reconnect after your first data import finishes.")
+                         : win.state.folderNote || qsTr("Check each unavailable folder below. Once the issue is resolved, choose Reconnect.")
+                }
+                Blurb { visible: !!win.state.checked; text: qsTr("Last checked  ·  %1").arg(win.state.checked || "") }
                 MoveCard {
                     theme: win
                     Blurb {
@@ -364,12 +536,6 @@ MoveShell {
                         }
                     }
                 }
-                MoveNote {
-                    theme: win; warning: true
-                    visible: win.state.sharing && (win.reconnect || win.connected !== win.state.shares.length)
-                    text: win.copying ? qsTr("Folders will reconnect after your first data import finishes.")
-                         : qsTr("If Windows left a drive locked, save your work in Windows, turn off Fast Startup and shut it down fully. Then start Debian again.")
-                }
             }
             ColumnLayout {
                 Layout.fillWidth: true
@@ -380,7 +546,7 @@ MoveShell {
                     visible: win.waiting || win.copying
                     warning: win.waiting
                     text: win.copying ? qsTr("Your import is running. Keep this computer on until it finishes.")
-                         : qsTr("Finish any drive checks in Windows and shut it down fully. AppBridge will check again on the next Debian startup.")
+                         : win.state.folderNote || qsTr("Finish any drive checks in Windows and shut it down fully. AppBridge will check again on the next Debian startup.")
                 }
                 MoveCard {
                     theme: win
@@ -403,6 +569,11 @@ MoveShell {
                                 : row.state === "imported" ? qsTr("Connected to the app’s Debian profile.") : ""
                         }
                     }
+                }
+                MoveNote {
+                    theme: win
+                    visible: win.state.sharing && win.state.data.some(row => ["in_use","copy_failed","local_required"].includes(row.state))
+                    text: qsTr("Unfinished copies will retry at the next Debian startup. Your open Windows folders stay connected in this session.")
                 }
                 MoveNote {
                     theme: win; symbol: "safe"
@@ -444,15 +615,43 @@ MoveShell {
                     theme: win
                     Blurb { strong: true; size: 18; text: qsTr("Graphics at startup") }
                     Blurb {
+                        objectName: "graphicsHelp"
                         text: win.state.basic
-                            ? qsTr("Basic graphics is active. It can reduce animation smoothness and disable some gestures. Try the normal graphics option at startup after installing Debian updates.")
-                            : qsTr("If your display freezes during startup, choose the basic graphics option in the Debian boot menu. It starts Debian with nomodeset.")
+                            ? qsTr("Basic graphics is active. Animations and some gestures may be limited. After updating Debian, restart and choose Debian GNU/Linux to try normal graphics. If it freezes, choose Debian (basic graphics) at the next startup.")
+                            : qsTr("If the screen freezes during startup, restart and choose Debian (basic graphics) in the startup menu.")
                     }
                     Blurb {
-                        text: qsTr("To try this once, highlight Debian and press E. Add nomodeset at the end of the line starting with linux, then press Ctrl+X.")
+                        objectName: "graphicsFallback"
+                        visible: !win.state.basic
+                        text: qsTr("If that option is missing, highlight Debian GNU/Linux and press E. Add a space and nomodeset at the end of the line starting with linux, then press Ctrl+X. This applies to one boot.")
+                    }
+                }
+                MoveCard {
+                    theme: win
+                    Blurb { strong: true; size: 18; text: qsTr("Power and restart") }
+                    Blurb { visible: !!win.dashboard.permission; text: win.dashboard.permission }
+                    Blurb {
+                        text: win.state.running ? qsTr("AppBridge is finishing package work. Wait before restarting.")
+                            : qsTr("If the desktop menu hasn’t responded, save your work first. These actions use the system power service and respect its safety checks.")
+                    }
+                    RowLayout {
+                        visible: !win.powerAction && !win.state.running
+                        MoveButton { theme: win; small: true; text: qsTr("Restart…"); onClicked: win.powerAction = "Reboot" }
+                        MoveButton { theme: win; small: true; text: qsTr("Power off…"); onClicked: win.powerAction = "PowerOff" }
+                    }
+                    RowLayout {
+                        visible: !!win.powerAction && !win.state.running
+                        MoveButton {
+                            theme: win; small: true; highlightedAction: true
+                            text: win.powerAction === "Reboot" ? qsTr("Restart now") : qsTr("Power off now")
+                            enabled: !win.dashboard.busy
+                            onClicked: { win.dashboard.power(win.powerAction); win.powerAction = "" }
+                        }
+                        MoveButton { theme: win; small: true; text: qsTr("Cancel"); onClicked: win.powerAction = "" }
                     }
                 }
             }
+            SupportPanel { theme: win; controller: win.dashboard }
         }
     }
 
@@ -473,15 +672,15 @@ MoveShell {
             objectName: "retryApps"
             theme: win; highlightedAction: true; text: qsTr("Retry downloads"); symbol: "sync"
             small: win.compact
-            visible: win.section === 1 && win.remaining > 0 && !win.state.running
+            visible: win.section === 1 && win.remaining > 0 && !win.state.running && !win.state.awaitNetwork
             enabled: !win.dashboard.busy
             onClicked: win.dashboard.request("apps")
         }
         MoveButton {
             objectName: "retryFolders"
-            theme: win; highlightedAction: true; text: qsTr("Reconnect"); symbol: "sync"
+            theme: win; highlightedAction: true; text: win.section === 3 ? qsTr("Retry imports") : qsTr("Reconnect"); symbol: "sync"
             small: win.compact
-            visible: win.section === 2 && win.reconnect
+            visible: (win.section === 2 && win.reconnect) || (win.section === 3 && win.retryImport)
             enabled: !win.dashboard.busy
             onClicked: win.dashboard.request("files")
         }

@@ -8,9 +8,9 @@ Use a spare [supported PC](../supported-platforms.md), an empty USB stick of at 
 
 ## If you have the Windows Companion
 
-Test 10 is a local hardware trial. Use the complete folder supplied with the trial, including **Start here.html** and **SHA256SUMS**. The public [Releases page](https://github.com/DJDalgo/debian-move/releases) lists public downloads separately. Match any download to its own release notes. The Companion needs Windows 10 or 11 x64 and roughly 2.2 GB of free space to extract the installer.
+Open the [1.0 release](https://github.com/DJDalgo/debian-move/releases/tag/v1.0.0) and download **Debian-Move-Companion.exe**, **Start-here.html**, and **SHA256SUMS**. Keep the included notices, licenses, and Rufus source with the downloads. The Companion needs Windows 10 or 11 x64 and roughly 2.2 GB of free space to extract the installer. Its window displays **1.0 Test 10**, the exact build checked on the laptop.
 
-1. Copy the folder to the Windows laptop and verify the checksum using [Check the file](#check-the-file). Run **Debian Move Companion.exe** as your normal user. If a security control blocks the unsigned trial, stop and confirm the source.
+1. Copy the folder to the Windows laptop and verify the checksum using [Check the file](#check-the-file). Run **Debian-Move-Companion.exe** as your normal user. If a security control blocks the unsigned installer, stop and confirm the source.
 2. Select **Check this PC**. Use **Check as administrator** if prompted. Finish any Windows checks and resolve encryption warnings in Windows. Turning off Fast Startup in Companion also switches off hibernation. Select **Scan Windows** and wait for it to pass.
 3. Choose **Make a USB → Use included installer**. Companion verifies the image and offers **Open Rufus**. In Rufus, identify the spare USB by name and capacity, confirm the image, and choose **Start**. Select **DD Image mode** if asked and wait for **READY**. Decline any Windows prompt to format the finished USB.
 4. Close Rufus. If prompted, confirm that it finished. On **Before you boot**, optionally enable the sign-in reminder. Save your work, choose **Shut down fully**, then confirm.
@@ -27,7 +27,7 @@ If you received a standalone ISO, use the matching `SHA256SUMS` or `ISO-SHA256SU
 A checksum is a fingerprint for a file. Open the download folder in File Explorer, right-click an empty area, and choose **Open in Terminal**. For the Companion, run this in PowerShell.
 
 ```powershell
-Get-FileHash -LiteralPath '.\Debian Move Companion.exe' -Algorithm SHA256
+Get-FileHash -LiteralPath '.\Debian-Move-Companion.exe' -Algorithm SHA256
 Get-Content -LiteralPath .\SHA256SUMS
 ```
 

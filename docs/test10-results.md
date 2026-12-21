@@ -1,6 +1,6 @@
 # What passed in Test 10
 
-The final local build was tested in a disposable Windows 11 NVMe VM and a Debian VM. The physical laptop trial remains pending. Earlier test runs and the full physical test checklist are recorded separately.
+The final local build was tested in a disposable Windows 11 NVMe VM and a Debian VM. The project owner subsequently confirmed that the build worked on their laptop. The observations below are the recorded VM results.
 
 | Tested | Observed result |
 | --- | --- |
@@ -11,6 +11,6 @@ The final local build was tested in a disposable Windows 11 NVMe VM and a Debian
 | Test 9 recovery | Found and repaired an intentionally unfinished package. Installed the approved apps and completed a Debian update and reboot. |
 | Power | GNOME restart and shutdown passed in the guest. The app queue also recovered after a restart during downloads in an earlier run. |
 
-Earlier runs recorded a Windows VM crash with stop code `0xA` and a stalled shutdown. Their causes remain unresolved. The final drive check passed. Laptop-specific graphics, Wi-Fi, touchpad, power behavior, and game compatibility still need hardware testing.
+Earlier runs recorded a Windows VM crash with stop code `0xA` and a stalled shutdown. Their causes remain unresolved. The final drive check passed. Graphics, Wi-Fi, touchpad, power behavior, and game compatibility can vary on other computers.
 
 [Release checklist](release-1.0.md) · [Hardware checklist](laptop-trial.md) · [Troubleshooting](wiki/Troubleshooting.md)

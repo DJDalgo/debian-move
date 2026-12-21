@@ -5,13 +5,14 @@ ConditionPathExists=/etc/debian-move/import.json
 ConditionPathExists=!/etc/debian-move/sharing.json
 
 [Service]
-Type=oneshot
+Type=exec
+KillMode=mixed
 WorkingDirectory=/usr/lib/debian-move
 ExecStart=/usr/bin/python3 -E -s -m apps.deferred
 Nice=5
 UMask=0077
 PrivateMounts=yes
-TimeoutStartSec=infinity
+TimeoutStopSec=35s
 
 [Install]
 WantedBy=multi-user.target

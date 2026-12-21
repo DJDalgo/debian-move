@@ -10,9 +10,12 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from apps import appbridge
-from installer.assessment import startup
+from apps import appbridge, maintenance, diagnostics
+from installer.calamares.lab.journal import Transaction
+from installer.calamares.lab import payload
+from installer.assessment import startup, reconnect
 from installer.assessment.live import ENVIRONMENT, GUID, MAX_RESULT, mounted_volume
+from installer.assessment.ntfs import CHECK_TIMEOUT
 from installer.assessment.runtime import (
     DESTINATION, HEALTH_MESSAGES, folder_layout, validate_configuration, verified_volume,
 )
@@ -33,6 +36,15 @@ WINDOWS_LOADER = "\\EFI\\Microsoft\\Boot\\bootmgfw.efi"
 DEBIAN_LOADER = "\\EFI\\debian\\grubx64.efi"
 WINDOWS_MENU_HELPER = "debian-move-windows.efi"
 GRUB_SELECTION_SLICES = ("selection_c.png", "selection_w.png", "move-logo.png")
+# All supported installs use UEFI. Leave display programming to its firmware so
+# the kernel sees the same framebuffer as GRUB, including with nomodeset.
+GRUB_DEFAULTS = (
+    "GRUB_DISTRIBUTOR=Debian\nGRUB_TIMEOUT_STYLE=menu\n"
+    "GRUB_TIMEOUT=15\nGRUB_DISABLE_OS_PROBER=true\n"
+    "GRUB_VIDEO_BACKEND=efi_gop\n"
+    "GRUB_GFXMODE=1280x800x32,1280x720x32,1024x768x32,auto\n"
+    "GRUB_THEME=/boot/grub/themes/debian-move/theme.txt\n"
+)
 BOOT_ORDER = re.compile(r"^BootOrder: ([0-9A-Fa-f]{4}(?:,[0-9A-Fa-f]{4})*)$", re.MULTILINE)
 EFI_VARIABLES = Path("/sys/firmware/efi/efivars")
 EFI_GLOBAL = "8be4df61-93ca-11d2-aa0d-00e098032b8c"
@@ -63,10 +75,7 @@ def require_lab():
     ):
         raise EvidenceError("The disposable Windows VM disk was not found.")
     verify_state_directory()
-    if run(["/usr/bin/findmnt", "-n", "-o", "SOURCE", "/"]).strip() == b"/dev/vda1":
-        return False
     verify_live_media()
-    return True
 
 
 def verify_state_directory():
@@ -101,7 +110,8 @@ def verify_install_payload():
 
 def installer_mode():
     if not HARDWARE_MEDIA.exists():
-        return "lab_media" if require_lab() else "lab_guest"
+        require_lab()
+        return "lab_media"
     info = HARDWARE_MEDIA.lstat()
     if (os.geteuid() != 0 or not stat.S_ISREG(info.st_mode) or info.st_uid != 0
             or info.st_mode & 0o022 or not EFI_VARIABLES.is_dir()):
@@ -149,7 +159,7 @@ def assessment(verify=None, *, check_resize=False, geometry_only=False):
     if geometry_only:
         arguments.append("--geometry-only")
     payload = json.dumps(verify).encode() if verify is not None else None
-    return json.loads(run(arguments, payload=payload, timeout=420 if check_resize else 120))
+    return json.loads(run(arguments, payload=payload, timeout=CHECK_TIMEOUT + 240 if check_resize else 120))
 
 
 def selected_folders(note, report):
@@ -223,8 +233,7 @@ def prepare():
     size = plan["capacity_gib"]
     if type(size) is not int or size < 32 or (mode != "hardware" and size > 112):
         raise EvidenceError("The proposal has an invalid Debian capacity.")
-    if mode != "lab_guest":
-        verify_install_payload()
+    verify_install_payload()
     requests = folder_requests(note)
     report = assessment(requests, check_resize=note.get("resize_checked") is True)
     current = json.loads(run([CLI, "propose", "--evidence", "-", "--size-gib", str(size)],
@@ -234,7 +243,16 @@ def prepare():
     ):
         raise EvidenceError("The current disk layout differs from the reviewed proposal.")
     sharing = sharing_record(note, report, requests)
+    if sharing:
+        selected_profile = next((p for p in report["profiles"] if p["path"] == sharing["profile"]), {})
+        appbridge.atomic_record(LAB / "locations.json", selected_profile.get("locations", {}), None, private=True)
     appbridge.verify_selection(note, report)
+    approved_names = {row["windows_name"] for row in (note.get("appbridge") or {}).get("apps", [])}
+    appbridge.atomic_record(LAB / "inventory.json", {
+        "detected": len(report["apps"]),
+        "manual": [row["windows_name"] for row in report["apps"]
+                   if row["windows_name"] not in approved_names and not row.get("package")],
+    }, None, private=True)
     require_windows_firmware(plan["windows"]["efi_uuid"])
     ORIGINAL_WINDOWS.write_bytes(startup.pin_windows(plan["windows"]["efi_uuid"]))
     if not all(Path(__file__).with_name(name).is_file()
@@ -253,32 +271,49 @@ def prepare():
     volume = next(part for part in plan["preserve"]["partitions"] if part["uuid"] == system)
     device = verified_volume({"partition_uuid": system, "filesystem_uuid": volume["filesystem_uuid"]})
     verify_ntfs(device)
-    if mode != "lab_guest":
-        from installer.calamares.lab.gpt import allocate_debian
+    from installer.calamares.lab.gpt import allocate_debian
+    from installer.calamares.lab.target import InstallDisk
 
-        if mode == "hardware":
-            from installer.calamares.lab.target import InstallDisk
+    target = InstallDisk.identify(plan["preserve"], run)
+    target.check_partition(system, device)
+    verify_startup_space(plan["windows"]["efi_uuid"], target)
+    from installer.calamares.lab.resize import ntfs_size, resize_windows
+    from installer.calamares.lab.gpt import verified_geometry
+    from installer.assessment import region
 
-            target = InstallDisk.identify(plan["preserve"], run)
-            target.check_partition(system, device)
-            verify_startup_space(plan["windows"]["efi_uuid"], target)
-            resized = None
-            if shrink:
-                from installer.calamares.lab.resize import resize_windows
-
-                resized = resize_windows(plan, target, device)
-            allocate_debian(plan, target=target, preserved_partitions=resized)
-        else:
-            allocate_debian(plan)
-    else:
-        run([PROJECT / "bin/debian-move-storage-lab", "--apply-tagged-windows-vm"],
-            payload=json.dumps(proposal).encode(), timeout=180)
-    run(["/usr/bin/udevadm", "settle"])
-    post = assessment(geometry_only=shrink)["evidence"]
+    preserved = plan["preserve"]
+    verified_geometry(preserved, target.path)
+    if not shrink:
+        observed = region.inspect_gap(plan)
+        if observed["kind"] != "empty" and not region.consent_matches(observed, note.get("signature")):
+            raise EvidenceError("The old filesystem was not reviewed for this exact region. Scan again.")
+    if not shrink and (note.get("signature") or {}).get("kind") == "ext_after_resize":
+        raise EvidenceError("Only a reviewed resize can use conditional signature approval.")
+    actual = ntfs_size(device, preserved["sector_bytes"], volume["sectors"] * preserved["sector_bytes"])
+    transaction = Transaction.begin(target, note, digest, actual)
+    resized = None
     if shrink:
-        # NTFS schedules a Windows check after resizing. Match the retained identities and
-        # partition geometry without mounting the system volume again during installation.
+        resized = resize_windows(plan, target, device, transaction)
+    else:
+        verify_ntfs(device)
+        transaction.update("prepared")
+    if mode == "lab_media":
+        require_lab()
+    try:
+        allocate_debian(plan, target=target, preserved_partitions=resized, transaction=transaction,
+                        consent=note.get("signature"))
+        run(["/usr/bin/udevadm", "settle"])
+        post = assessment(geometry_only=True)["evidence"]
+        # Never remount Windows after a shrink. The Rust handoff still matches every
+        # preserved partition, identity, size and the new ext4 partition.
         post["windows"] = report["evidence"]["windows"]
+        if not shrink:
+            verify_ntfs(device)
+        transaction.update("copying")
+        diagnostics.record("image", "started", device="target")
+    except (OSError, EvidenceError) as error:
+        transaction.fail("allocation")
+        raise error
     return digest, mount_handoff(proposal, post), sharing
 
 
@@ -359,7 +394,9 @@ def install_grub_packages(root):
             target = Path(work) / package.name
             shutil.copyfile(package, target)
             names.append("/" + str(target.relative_to(root)))
-        run(["/usr/sbin/chroot", root, "/usr/bin/dpkg", "--install", *names], timeout=180)
+        run(["/usr/sbin/chroot", root, "/usr/bin/dpkg", "--install", *names], timeout=None)
+        if maintenance.audit(root, check=False):
+            raise EvidenceError("The Debian boot packages did not finish configuring. Export diagnostics before restarting.")
 
 
 def installed_account(root, username):
@@ -372,14 +409,19 @@ def installed_account(root, username):
     return account
 
 
-def map_home_folders(home, config, uid, gid):
+def map_home_folders(home, config, uid, gid, locations=None):
     mapped = []
+    locations = locations or {}
     for volume, paths in folder_layout(config):
         is_system = volume["partition_uuid"] == config["system"]["partition_uuid"]
         for parts, label in paths:
-            if not (is_system and parts[:-1] == config["profile"] and parts[-1] in FOLDERS):
+            standard = next((name for name, value in locations.items() if name in FOLDERS
+                             and value == {"drive": volume["letter"], "path": parts}), None)
+            if not standard and not locations and is_system and parts[:-1] == config["profile"] and parts[-1] in FOLDERS:
+                standard = parts[-1]
+            if not standard:
                 continue
-            link = home / parts[-1]
+            link = home / standard
             try:
                 # Never replace a populated folder, a regular file, or an existing link.
                 if link.exists() and not link.is_symlink() and link.is_dir() and not any(link.iterdir()):
@@ -388,7 +430,7 @@ def map_home_folders(home, config, uid, gid):
             except FileExistsError:
                 continue
             os.chown(link, uid, gid, follow_symlinks=False)
-            mapped.append(parts[-1])
+            mapped.append(standard)
     if mapped:
         # Tell GNOME which folders were linked even on localized desktops.
         config_dir = appbridge.user_directory(home, (".config",), uid, gid)
@@ -421,21 +463,29 @@ def install_sharing(root, note, username, sharing):
     fd = os.open(directory / "sharing.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w") as stream:
         json.dump(config, stream)
+    identities = [config] if config["schema_version"] == 1 else [config["system"], *config["volumes"]]
+    rules = reconnect.rules(identities)
+    rules_path = root / "etc/udev/rules.d"
+    rules_path.mkdir(parents=True, exist_ok=True)
+    payload.write_config(rules_path / "99-debian-move-ntfs.rules", rules)
     service = "debian-move-share.service"
-    shutil.copyfile(PROJECT / "installer/assessment" / service, root / "usr/lib/systemd/system" / service)
+    payload.install(PROJECT / "installer/assessment" / service, root / "usr/lib/systemd/system" / service)
     run(["/usr/bin/systemctl", "--root", root, "enable", service])
     home = root / account[5].lstrip("/")
     link = home / "Windows Files"
     link.symlink_to(DESTINATION, target_is_directory=True)
     os.chown(link, int(account[2]), int(account[3]), follow_symlinks=False)
     if config["schema_version"] == 2 and note["share"].get("map_home"):
-        map_home_folders(home, config, int(account[2]), int(account[3]))
+        map_home_folders(home, config, int(account[2]), int(account[3]),
+                         json.loads((LAB / "locations.json").read_text()))
 
 
 def install_appbridge(root, approval_digest, username):
     note, digest = reviewed_note()
     if digest != approval_digest:
         raise EvidenceError("The reviewed setup changed while Calamares was running.")
+    transaction = Transaction.mounted(root, note, digest)
+    needs_windows = transaction.value["verify_windows"]
     selection = appbridge.selection(note) or {"apps": [], "gaming": False, "data": False, "profile": None}
     packages = {row["package"] for row in selection["apps"]}
     if selection["gaming"]:
@@ -449,34 +499,34 @@ def install_appbridge(root, approval_digest, username):
 
     resources = PROJECT / "installer/calamares/lab"
     launcher = root / "usr/bin/debian-move-appbridge"
-    shutil.copyfile(resources / launcher.name, launcher)
-    launcher.chmod(0o755)
+    payload.install(resources / launcher.name, launcher, 0o755)
     for name in ("usr/share/applications/debian-move-appbridge.desktop",
-                 "etc/xdg/autostart/debian-move-welcome.desktop"):
-        shutil.copyfile(resources / Path(name).name, root / name)
+                 "etc/xdg/autostart/debian-move-welcome.desktop",
+                 "etc/xdg/autostart/debian-move-power-session.desktop"):
+        payload.install(resources / Path(name).name, root / name)
 
     units = root / "usr/lib/systemd/system"
-    for unit in ("debian-move-appbridge.service", "debian-move-appbridge.timer", "debian-move-import.service"):
-        shutil.copyfile(resources / unit, units / unit)
-    try:
-        present = appbridge.installed(packages, root)
-    except EvidenceError:
-        # Flatpak may not have a system bus in the chroot. Check again on the first boot.
-        present = set()
+    for unit in payload.UNITS:
+        payload.install(resources / unit, units / unit)
+    run(["/usr/bin/systemctl", "--root", root, "enable", "debian-move-power.service"])
+    present = appbridge.confirm_installed(packages, root)
+    issue = maintenance.audit(root, check=False)
     offline = PROJECT / "packages"
     results = {}
     for package in sorted(packages):
         if package in present:
             results[package] = "installed"
-        elif not package.startswith("flatpak:") and any(offline.glob(f"{package}_*.deb")):
+        elif not issue and not package.startswith("flatpak:") and any(offline.glob(f"{package}_*.deb")):
             results[package] = appbridge.provision(root, package, offline)
+            issue = maintenance.audit(root, check=False)
         else:
             results[package] = "pending"
 
     transfers = {}
     plan = note["proposal"]["plan"]
     folders = note.get("share") is not None
-    if selection["data"] or selection["gaming"]:
+    deferred = False
+    if appbridge.pending_transfers(selection):
         system = plan["windows"]["system_uuid"]
         volume = next(part for part in plan["preserve"]["partitions"] if part["uuid"] == system)
         identity = {"partition_uuid": system, "filesystem_uuid": volume["filesystem_uuid"]}
@@ -488,6 +538,7 @@ def install_appbridge(root, approval_digest, username):
                 from apps.deferred import as_account
                 with mounted_volume(device, "ntfs", uid=uid, gid=gid) as source:
                     transfers = as_account(source, home, uid, gid, account[5], selection)
+                    deferred = any(state not in appbridge.imports.DONE for state in transfers.values())
             except (EvidenceError, OSError, ValueError, subprocess.SubprocessError):
                 deferred = True
         if deferred:
@@ -498,16 +549,39 @@ def install_appbridge(root, approval_digest, username):
             appbridge.atomic_record(directory / "import.json", {
                 "uid": uid, "identity": identity, "appbridge": selection,
             }, None, private=True)
-            transfers["Windows app data"] = "waiting_for_windows"
+            if not transfers:
+                transfers = appbridge.pending_transfers(selection)
+            appbridge.atomic_record(root / appbridge.TRANSFERS.relative_to("/"), transfers, gid)
             if not folders:
+                rules_path = root / "etc/udev/rules.d"
+                rules_path.mkdir(parents=True, exist_ok=True)
+                payload.write_config(rules_path / "99-debian-move-ntfs.rules", reconnect.rules([identity]))
                 run(["/usr/bin/systemctl", "--root", root, "enable", "debian-move-import.service"])
 
-    mapped = sorted(name for name in FOLDERS if (home / name).is_symlink()
+    if folders or deferred:
+        payload.install(PROJECT / "installer/assessment" / reconnect.TRIGGER, units / reconnect.TRIGGER)
+        payload.write_config(units / "debian-move-reconnect.path", reconnect.path_unit(uid))
+        run(["/usr/bin/systemctl", "--root", root, "enable", "debian-move-reconnect.path"])
+
+    mapped = sorted((home / name).readlink().name for name in FOLDERS if (home / name).is_symlink()
                     and (home / name).readlink().parent == DESTINATION)
     appbridge.write_report(root, results, transfers, rows=selection["apps"], gid=gid,
-                           folders=folders, mapped=mapped)
-    if any(status != "installed" for status in results.values()):
+                           folders=folders, mapped=mapped, uid=uid, issue=issue,
+                           inventory=json.loads((LAB / "inventory.json").read_text()), verify_windows=needs_windows)
+    if issue or any(status != "installed" for status in results.values()):
+        dispatcher = root / "etc/NetworkManager/dispatcher.d/90-debian-move-appbridge"
+        dispatcher.parent.mkdir(parents=True, exist_ok=True)
+        payload.install(resources / "debian-move-appbridge-online", dispatcher, 0o755)
         run(["/usr/bin/systemctl", "--root", root, "enable", "debian-move-appbridge.timer"])
+    if needs_windows:
+        system = plan["windows"]["system_uuid"]
+        windows_volume = next(part for part in plan["preserve"]["partitions"] if part["uuid"] == system)
+        appbridge.atomic_record(root / "etc/debian-move/verification.json", {
+            "partition_uuid": system, "filesystem_uuid": windows_volume["filesystem_uuid"],
+            "uid": uid, "reason": "post_resize"}, None, private=True)
+    transaction.update("apps")
+    appbridge.atomic_record(root / "var/lib/debian-move/installation.json",
+                            transaction.value, None, private=True)
 
 
 def install_basic_graphics_entry(root, use_by_default):
@@ -551,23 +625,23 @@ def configure(root, approval_digest, username, sharing):
     note, digest = reviewed_note()
     if digest != approval_digest:
         raise EvidenceError("The reviewed setup changed while Calamares was running.")
+    transaction = Transaction.mounted(root, note, digest)
+    transaction.update("copied")
+    diagnostics.record("image", "ok", device="target")
     install_grub_packages(root)
     library = root / "usr/lib/debian-move"
-    for filename in ("windows.py", "folders.py", "live.py", "sharing.py", "runtime.py", "startup.py"):
+    for filename in payload.ASSESSMENT:
         relative = Path("installer/assessment") / filename
-        shutil.copyfile(PROJECT / relative, library / relative)
-    for name in ("debian_move_apps.py", "appbridge-catalog.json", "appbridge-library.tsv", "appbridge-links.tsv",
-                 "appbridge.py", "data.py", "dashboard.py", "deferred.py"):
+        payload.install(PROJECT / relative, library / relative)
+    for name in payload.APPBRIDGE:
         module = Path("apps") / name
-        shutil.copyfile(PROJECT / module, library / module)
+        payload.install(PROJECT / module, library / module)
     for source in Path("/usr/lib/debian-move").glob("*.qml"):
-        shutil.copyfile(source, library / source.name)
-    shutil.copyfile("/usr/lib/debian-move/debian-move-welcome", library / "debian-move-welcome")
-    (library / "debian-move-welcome").chmod(0o755)
+        payload.install(source, library / source.name)
+    payload.install("/usr/lib/debian-move/debian-move-welcome", library / "debian-move-welcome", 0o755)
     for name, destination in (("debian-move-ntfs-check", library / "debian-move-ntfs-check"),
                               ("debian-move", root / "usr/bin/debian-move")):
-        shutil.copyfile(PROJECT / "bin" / name, destination)
-        destination.chmod(0o755)
+        payload.install(PROJECT / "bin" / name, destination, 0o755)
     install_sharing(root, note, username, sharing)
     (root / "etc/xdg/autostart/debian-move.desktop").unlink(missing_ok=True)
     (root / "etc/polkit-1/rules.d/50-debian-move-assessment.rules").unlink(missing_ok=True)
@@ -583,14 +657,10 @@ def configure(root, approval_digest, username, sharing):
     defaults.mkdir(exist_ok=True)
     theme = root / "boot/grub/themes/debian-move"
     theme.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(Path(__file__).with_name("grub-theme.txt"), theme / "theme.txt")
+    payload.install(Path(__file__).with_name("grub-theme.txt"), theme / "theme.txt")
     for slice_name in GRUB_SELECTION_SLICES:
-        shutil.copyfile(Path(__file__).with_name(slice_name), theme / slice_name)
-    (defaults / "99-debian-move.cfg").write_text(
-        "GRUB_DISTRIBUTOR=Debian\nGRUB_TIMEOUT_STYLE=menu\n"
-        "GRUB_TIMEOUT=15\nGRUB_DISABLE_OS_PROBER=true\n"
-        "GRUB_THEME=/boot/grub/themes/debian-move/theme.txt\n"
-    )
+        payload.install(Path(__file__).with_name(slice_name), theme / slice_name)
+    (defaults / "99-debian-move.cfg").write_text(GRUB_DEFAULTS)
     install_basic_graphics_entry(root, note.get("basic_graphics", False))
     script = root / "etc/grub.d/12_debian_move_windows"
     source = windows_menu_helper()
@@ -608,14 +678,14 @@ def configure(root, approval_digest, username, sharing):
         "esp": esp, "pin": hashlib.sha256(pin).hexdigest(),
     }, None, private=True)
     launcher = root / "usr/bin/debian-move-startup"
-    shutil.copyfile(PROJECT / "installer/calamares/lab" / launcher.name, launcher)
-    launcher.chmod(0o755)
+    payload.install(PROJECT / "installer/calamares/lab" / launcher.name, launcher, 0o755)
     unit = "debian-move-startup.service"
-    shutil.copyfile(PROJECT / "installer/assessment" / unit, root / "usr/lib/systemd/system" / unit)
+    payload.install(PROJECT / "installer/assessment" / unit, root / "usr/lib/systemd/system" / unit)
     run(["/usr/bin/systemctl", "--root", root, "enable", unit])
     entry = windows_menu_entry(note["proposal"]["plan"]["windows_grub_entry"])
     script.write_text("#!/bin/sh\nexec tail -n +3 \"$0\"\n" + entry)
     script.chmod(0o755)
+    transaction.update("bootloader", bootloader="debian", original_windows=hashlib.sha256(pin).hexdigest())
     return before
 
 
@@ -693,6 +763,10 @@ def verify(root, before, esp):
     if (pin != ORIGINAL_WINDOWS.read_bytes()
             or startup.identify(*startup.records(esp_uuid), pin)[0] != "ready"):
         raise EvidenceError("The installed menu could not verify the original Windows boot option.")
+    note, approval = reviewed_note()
+    transaction = Transaction.mounted(root, note, approval)
+    transaction.update("verified")
+    diagnostics.record("bootloader", "ok", device="efi")
 
 
 def schedule_restart(mount_point, approval_digest=None):
@@ -704,17 +778,47 @@ def schedule_restart(mount_point, approval_digest=None):
     root = os.fsencode(mount_point)
     if any(target == root or target.startswith(root + b"/") for target in targets.splitlines()):
         raise EvidenceError("Debian setup could not finish unmounting the installed system.")
-    # This job only runs after successful installation, verification and unmounting.
-    # Calamares still provides its regular Restart button if the timer is unavailable.
-    restarting = False
-    try:
-        run(["/usr/bin/systemd-run", "--quiet", "--on-active=30s", "--timer-property=AccuracySec=1s",
-             "--unit=debian-move-restart",
-             "/usr/bin/systemctl", "reboot"])
-        restarting = True
-    except EvidenceError:
-        print("The automatic restart could not be scheduled. Restart from the finish screen.", flush=True)
+    # Defer the choice to the unprivileged finish screen. The private verified
+    # marker is the only authority for a one-time Windows handoff.
     if approval_digest is not None:
+        note, _ = reviewed_note()
+        value = Transaction.finish(note, approval_digest)
         appbridge.atomic_record(COMPLETION, {
-            "approval": approval_digest, "restarting": restarting,
+            "approval": approval_digest, "restarting": False, "esp": value["esp"],
+            "windows_check": value["verify_windows"], "pin": value["original_windows"],
+            "once_attempted": False, "automatic": note.get("windows_first") is True,
         }, None, private=True)
+        diagnostics.record("complete", "ok")
+        return
+    restart_after_delay()
+
+
+def restart_after_delay():
+    run(["/usr/bin/systemd-run", "--quiet", "--on-active=4s", "--timer-property=AccuracySec=1s",
+         "--unit=debian-move-restart", "/usr/bin/systemctl", "reboot"])
+
+
+def finish_request(windows):
+    installer_mode()
+    verify_state_directory()
+    marker = json.loads(COMPLETION.read_text(encoding="utf-8"))
+    if marker.get("restarting") is not False or type(windows) is not bool:
+        raise EvidenceError("Setup already requested a restart.")
+    if windows:
+        if marker["windows_check"] is not True or marker["once_attempted"] is not False:
+            raise EvidenceError("Choose Windows in the startup menu.")
+        pin = ORIGINAL_WINDOWS.read_bytes()
+        if hashlib.sha256(pin).hexdigest() != marker["pin"]:
+            raise EvidenceError("The Windows startup reference changed.")
+        marker["once_attempted"] = True
+        appbridge.atomic_record(COMPLETION, marker, None, private=True)
+        try:
+            startup.select_windows_once(marker["esp"], pin)
+            diagnostics.record("handoff", "boot_next", device="efi")
+        except (OSError, EvidenceError, subprocess.SubprocessError, ValueError):
+            diagnostics.record("handoff", "manual_boot", device="efi")
+            return {"manual": True, "restarting": False}
+    restart_after_delay()
+    marker["restarting"] = True
+    appbridge.atomic_record(COMPLETION, marker, None, private=True)
+    return {"manual": False, "restarting": True}

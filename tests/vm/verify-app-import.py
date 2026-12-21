@@ -50,6 +50,18 @@ def main(template):
                 file = profile / name
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_text(content, encoding="utf-8")
+            # NTFS normally gives these Windows-created files a DOS short
+            # name. Without posix_nlink a read-only mount miscounts it.
+            aliases = {
+                ".gitconfig": b"GITCON~1",
+                "AppData/Roaming/Code/User/settings.json": b"SETTIN~1.JSO",
+                "Documents/Audacity/Project.aup3": b"PROJEC~1.AUP",
+            }
+            for name, alias in aliases.items():
+                os.setxattr(profile / name, "system.ntfs_dos_name", alias)
+            twin = profile / "Documents/Audacity/Exclude.aup3"
+            twin.write_text("SECRET")
+            os.link(twin, root / "second-link")
             try:
                 as_account(source, home, uid, gid, "/home/test", request)
             except subprocess.CalledProcessError:
@@ -58,6 +70,9 @@ def main(template):
                 raise AssertionError("A writable import source was accepted")
         before = digest(image)
         with mounted_volume(image, "ntfs", uid, gid) as source:
+            profile = Path(f"/proc/self/fd/{source}").joinpath(*request["profile"])
+            assert all((profile / name).stat().st_nlink == 1 for name in aliases)
+            assert (profile / "Documents/Audacity/Exclude.aup3").stat().st_nlink == 2
             report = as_account(source, home, uid, gid, "/home/test", request)
             assert len(report) == 16 and set(report.values()) == {"imported", "copied"}, report
             assert report["VLC music playlists"] == "copied"

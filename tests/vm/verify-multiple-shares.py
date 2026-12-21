@@ -1,5 +1,6 @@
-"""Exercise multiple prepared links and a missing sibling on a fresh NTFS file in QEMU."""
+"""Exercise read-only and writable sharing on a fresh regular-file NTFS image in QEMU."""
 
+import errno
 import os
 from pathlib import Path
 import pwd
@@ -10,13 +11,32 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from installer.assessment import runtime
 from installer.assessment.live import mounted_volume
-from installer.assessment.sharing import publish_folders
+from installer.assessment.sharing import publish_folders, share_folders
 from installer.assessment.windows import regular_file
 
 
 def as_user(account, script, *paths):
     subprocess.run([sys.executable, "-c", script, *paths], check=True,
                    user=account.pw_uid, group=account.pw_gid, extra_groups=[])
+
+
+def check_read_only(volume, profile, destination):
+    """Keep the original read-only profile contract and prove there is no copied file."""
+    folders = ["Documents", "Music"]
+    with share_folders(volume, profile, folders, destination):
+        for folder in folders:
+            path = destination / folder / "Windows.txt"
+            with regular_file(volume, (*profile, folder, path.name)) as source:
+                assert os.path.samestat(path.stat(), os.fstat(source.fileno()))
+                assert path.read_bytes() == source.read()
+            try:
+                fd = os.open(path, os.O_WRONLY)
+            except OSError as error:
+                assert error.errno == errno.EROFS, error
+            else:
+                os.close(fd)
+                raise AssertionError("A read-only Windows file opened for writing")
+    assert not list(destination.iterdir())
 
 
 def main():
@@ -48,6 +68,8 @@ def main():
         parent.chmod(0o755)
         runtime.DESTINATION = parent / "Windows Files"
         runtime.DESTINATION.mkdir(mode=0o755)
+        with mounted_volume(image, "ntfs") as volume:
+            check_read_only(volume, profile, runtime.DESTINATION)
         layout = runtime.folder_layout(config)[0][1]
         assert [label for _, label in layout] == ["Documents", "Music", "Gone", "Documents (C 2)"]
         for writable in (False, True):
@@ -71,11 +93,13 @@ else:
                 with publish_folders(selected, runtime.DESTINATION, writable=writable, uid=account.pw_uid,
                                      prepared=True, unavailable=lambda name, reason: missing.append(name)):
                     assert missing == ["Gone"]
-                    for label in status:
+                    for parts, label in layout:
                         folder = runtime.DESTINATION / label
                         if label == "Gone":
                             as_user(account, denied, folder)
                             continue
+                        with regular_file(volume, (*parts, "Windows.txt")) as source:
+                            assert os.path.samestat((folder / "Windows.txt").stat(), os.fstat(source.fileno()))
                         action = """
 from pathlib import Path
 import sys
@@ -103,7 +127,7 @@ except OSError:
             path.rmdir()
         runtime.DESTINATION.rmdir()
         parent.rmdir()
-    print("Multiple mapped NTFS folders passed read-only, writable, missing, collision and reconnect checks.")
+    print("NTFS folders passed identity, read-only, writable, missing, collision and reconnect checks.")
 
 
 if __name__ == "__main__":

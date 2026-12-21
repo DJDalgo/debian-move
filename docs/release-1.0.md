@@ -1,6 +1,6 @@
 # Debian Move 1.0 release checklist
 
-**Current state** · Test 10 completed the virtual-machine trial. The spare laptop test is pending. The 1.0 tag, release, and installer uploads are pending that review.
+**Release decision** · The project owner confirmed the laptop test and approved GitHub publication. Version 1.0 uses the exact Test 10 Companion and ISO bytes. See the [GitHub release](https://github.com/DJDalgo/debian-move/releases/tag/v1.0.0) for the files and checksums.
 
 ## On the laptop
 
@@ -14,10 +14,10 @@
 
 ## Before publishing
 
-- [ ] Review the laptop results and get the project owner’s approval.
+- [x] Obtain the project owner’s laptop-test confirmation and approval to publish on GitHub.
 - [ ] Verify the final build and write checksums. Include the Windows Companion, matching offline guide, Rufus source archive, and licenses.
 - [ ] Confirm the release build and the documentation describe the same setup screens and supported configurations.
-- [ ] Publish on GitHub and Salsa after approval. Verify the downloadable files on both.
+- Publish to GitHub and verify every downloadable asset. Salsa publication is separate.
 - [ ] Update the README and wikis with the final links and known limitations.
 
 ## Draft release summary

@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Property, QProcess, QTimer, QUrl, Signal, Slot
@@ -11,6 +12,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickWindow
 
 from apps.appbridge import REPORT, TRANSFERS
+from apps import maintenance as health
 from apps.debian_move_apps import ALLOWED_PACKAGES, PACKAGE_NAMES
 
 FOLDERS = Path("/run/debian-move-state/folders.json")
@@ -19,12 +21,14 @@ ACTIVE = Path("/run/debian-move-appbridge")
 MAX_REPORT = 4 * 1024 * 1024
 APP_LABELS = {
     "installed": "Installed", "installing": "Installing", "pending": "Queued",
-    "checking": "Checking", "waiting": "Waiting", "failed": "Needs attention",
+    "checking": "Checking", "waiting": "Waiting", "failed": "Action needed",
+    "downloading": "Downloading", "configuring": "Setting up",
     "verifying": "Verifying",
 }
 DATA_LABELS = {
     "copied": "Copy saved", "imported": "Imported", "no_data": "No files found",
     "preserved": "Kept existing files", "copy_failed": "Copy failed", "copying": "Copying",
+    "in_use": "Close the app", "incompatible": "Incompatible format", "local_required": "Needs local files",
     "source_unavailable": "Waiting for Windows", "waiting_for_windows": "Waiting for Windows",
 }
 FOLDER_LABELS = {
@@ -73,6 +77,9 @@ IMPORT_HELP = {
 def snapshot(report, folders, transfers, startup, running):
     active = bool(report.get("running") and running)
     apps = []
+    package_issue = report.get("repair_error")
+    inventory = report.get("inventory", {})
+    incomplete = set()
     for package, state in report["packages"].items():
         if package not in ALLOWED_PACKAGES or state not in APP_LABELS:
             raise ValueError("Unrecognised package")
@@ -89,9 +96,20 @@ def snapshot(report, folders, transfers, startup, running):
             detail.append("Native version of " + ", ".join(native))
         if reviewed:
             detail.append("Selected for " + ", ".join(reviewed))
-        if not active and state in ("checking", "verifying", "installing"):
+        if not active and state in ("checking", "verifying", "installing", "configuring", "downloading"):
             state = "waiting"
+        error = report.get("errors", {}).get(package)
+        if error and state != "installed" and origin == "Debian" and error["code"] in health.REPAIRS:
+            package_issue = package_issue or error
+        if state != "installed":
+            incomplete.add(package)
+        explanation = health.describe(error) if error else ""
+        if state == "failed" and not explanation:
+            explanation = "This earlier attempt has no recorded cause. Retry to check the package manager."
         apps.append({"name": PACKAGE_NAMES[package], "detail": "  ·  ".join([origin, *detail]),
+                     "package": package, "origin": origin, "explanation": explanation,
+                     "retry": state in ("waiting", "failed", "pending") and not active
+                     and not (error and error["code"] in health.REPAIRS),
                      "alternative": bool(alternatives), "status": APP_LABELS[state], "state": state})
     apps.sort(key=lambda row: row["name"].casefold())
     data = []
@@ -102,15 +120,45 @@ def snapshot(report, folders, transfers, startup, running):
         if state == "copied" and title in (
                 "Git name and email", "VS Code editor preferences", "OBS video profiles", "Steam library"):
             hint = "Existing settings were left in place. You can compare them with this copy."
+        if state == "in_use":
+            hint = "Close the app. AppBridge will try again on the next Debian startup."
+        if state == "local_required":
+            hint = "Keep these files on the Windows system drive. Download online-only files in Windows first."
+        if state == "incompatible":
+            hint = "The file format is unsupported. Your original settings are unchanged."
         data.append({"name": title, "state": state, "status": DATA_LABELS[state], "detail": hint})
     shares = []
     for name, row in folders.get("folders", {}).items():
         if not valid_label(name) or row["state"] not in FOLDER_LABELS:
             raise ValueError("Invalid folder result")
         shares.append({"name": name, "state": row["state"], "status": FOLDER_LABELS[row["state"]],
-                       "mapped": name in report.get("mapped", []), "detail": row.get("message", "")})
+                       "mapped": name in report.get("mapped", []),
+                       "detail": row.get("message", "") if row.get("message") != folders.get("message") else ""})
+    checked = folders.get("checked")
+    repair = package_issue["code"] if package_issue else ""
+    proposal = report.get("proposal", {})
+    changes = [f"{item['action']} {item['name']}  ·  {item['version']}" for item in proposal.get("changes", [])]
+    manual = inventory.get("manual", [])
+    summary = {"installed": len(packages := report["packages"]) - len(incomplete),
+               "failed": sum(v == "failed" for v in packages.values()),
+               "pending": sum(v not in ("failed", "installed") for v in packages.values()),
+               "connected": sum(row["state"] == "connected" for row in shares),
+               "imported": sum(row["state"] == "imported" for row in data),
+               "copies": sum(row["state"] == "copied" for row in data),
+               "pending_data": sum(row["state"] in ("waiting_for_windows", "source_unavailable",
+                                                   "in_use", "local_required", "copying", "copy_failed") for row in data)}
+    summary["complete"] = (not package_issue and not incomplete and (not report.get("folders") or
+                           bool(shares) and summary["connected"] == len(shares))
+                           and not summary["pending_data"] and not any(row["state"] == "incompatible" for row in data))
     return {"apps": apps, "data": data, "shares": shares, "running": active,
             "attempts": report.get("attempts", 0), "sharing": bool(report.get("folders")),
+            "awaitNetwork": bool(report.get("await_network")), "repair": repair,
+            "repairText": health.describe(package_issue) if package_issue else "",
+            "changes": "\n".join(changes), "digest": proposal.get("digest", ""),
+            "operation": report.get("operation", "") if active else "",
+            "detected": inventory.get("detected", len(packages)), "manual": manual, "summary": summary,
+            "checked": time.strftime("%c", time.localtime(checked)) if type(checked) is int else "",
+            "verifyWindows": bool(report.get("verify_windows")) and not folders.get("clean"),
             "writable": folders.get("access") == "read_write", "folderNote": folders.get("message", ""),
             "startup": startup.get("status", "unknown"), "basic": bool(startup.get("basic"))}
 
@@ -118,6 +166,9 @@ def snapshot(report, folders, transfers, startup, running):
 class Dashboard(QObject):
     changed = Signal()
     actionChanged = Signal()
+    STARTING = "Checking the approved sources. Downloads will start when they are reachable."
+    DEFERRED = "AppBridge will check again when the next connection comes up."
+    REQUESTED = "Request sent. This window updates automatically."
 
     def __init__(self, sample=None):
         super().__init__()
@@ -125,15 +176,65 @@ class Dashboard(QObject):
         self._state = {}
         self._stamp = None
         self._notice = ""
+        self._resume = False
         self._action = ""
         self._process = QProcess(self)
         self._process.finished.connect(self._finished)
         self._process.errorOccurred.connect(self._error)
+        self._power = QProcess(self)
+        self._power.finished.connect(self._powerChecked)
+        self._network = QProcess(self)
+        self._network.finished.connect(self._networkChecked)
+        self._connectivity = "unknown"
+        self._next_check = 0
+        self._permission = ""
+        self._session = {}
         self._timer = QTimer(self)
         self._timer.timeout.connect(self.refresh)
         self.refresh()
         if sample is None:
             self._timer.start(1700)
+            self._timer.timeout.connect(self._checkNetwork)
+            self._checkNetwork()
+            self._power.setWorkingDirectory(str(Path(__file__).resolve().parents[1]))
+            self._power.start("/usr/bin/python3", ["-E", "-s", "-m", "apps.power", "session"])
+
+    @Property(str, notify=actionChanged)
+    def connectivity(self):
+        return self._connectivity
+
+    def _checkNetwork(self):
+        # Read NetworkManager's existing state only. The worker tests each
+        # software source after the user has released the queue.
+        if (self._sample is not None or not self._state.get("awaitNetwork") or self._resume
+                or self._network.state() != QProcess.NotRunning or time.monotonic() < self._next_check):
+            return
+        self._next_check = time.monotonic() + 4
+        self._network.start("/usr/bin/busctl", ["--system", "--timeout=2", "get-property",
+                            "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager",
+                            "org.freedesktop.NetworkManager", "Connectivity"])
+
+    def _networkChecked(self, code, _status):
+        output = bytes(self._network.readAllStandardOutput()).strip()
+        self._network.readAllStandardError()
+        state = {b"u 1": "offline", b"u 2": "portal", b"u 3": "limited", b"u 4": "online"}
+        self._connectivity = state.get(output, "unknown") if code == 0 else "unknown"
+        self.actionChanged.emit()
+
+    def _powerChecked(self, code, _status):
+        try:
+            value = json.loads(bytes(self._power.readAllStandardOutput()))
+            self._session = value
+            labels = {"yes": "available", "challenge": "needs approval", "no": "denied", "na": "unavailable"}
+            self._permission = ("Power off · " + labels.get(value["PowerOff"], "unknown")
+                                + "     Restart · " + labels.get(value["Reboot"], "unknown"))
+            self.actionChanged.emit()
+        except (ValueError, KeyError, TypeError):
+            pass
+
+    @Property(str, notify=actionChanged)
+    def permission(self):
+        return self._permission
 
     @Property("QVariantMap", notify=changed)
     def report(self):
@@ -164,6 +265,10 @@ class Dashboard(QObject):
             self._stamp = None
             state = {"error": True, "apps": [], "data": [], "shares": [], "startup": "unknown"}
         if self._state != state:
+            if (self._notice in (self.STARTING, self.DEFERRED) and not state.get("awaitNetwork")
+                    or self._notice == self.REQUESTED and self._state):
+                self._notice = ""
+                self.actionChanged.emit()
             self._state = state
             self.changed.emit()
 
@@ -186,14 +291,94 @@ class Dashboard(QObject):
             self._notice = "Open this folder from Home in Files."
             self.actionChanged.emit()
 
+    @Slot(result=str)
+    def previewDiagnostics(self):
+        from apps import diagnostics
+        self._diagnostics = diagnostics.preview(live=False, session=self._session)
+        return self._diagnostics
+
+    @Slot(result=str)
+    def exportDiagnostics(self):
+        from apps import diagnostics
+        from PySide6.QtGui import QDesktopServices
+        if not getattr(self, "_diagnostics", ""):
+            return "Review the report first."
+        try:
+            path = diagnostics.save(self._diagnostics)
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent)))
+            return "Saved " + path.name + " in " + path.parent.name + "."
+        except OSError:
+            return "Could not save the ZIP. Check available space and folder permissions."
+
     @Slot(str)
-    def request(self, operation):
+    def power(self, action):
+        if self._sample is not None or self.busy or self._state.get("running"):
+            return
+        if action not in ("PowerOff", "Reboot"):
+            return
+        from apps.power import BUS
+        self._action = action
+        self._notice = "Waiting for the desktop power service."
+        self.actionChanged.emit()
+        self._process.start(BUS[0], [*BUS[1:], action, "b", "true"])
+
+    @Slot()
+    def networkSettings(self):
+        if self._sample is None:
+            ok, _ = QProcess.startDetached("/usr/bin/gnome-control-center", ["wifi"])
+            if not ok:
+                self._notice = "Open Settings and choose Wi-Fi or Network."
+                self.actionChanged.emit()
+
+    @Slot()
+    def ready(self):
+        self._release(False)
+
+    @Slot()
+    def offline(self):
+        self._release(True)
+
+    def _release(self, later):
+        if self._sample is not None or not self._state.get("awaitNetwork"):
+            return
+        try:
+            name = "when-online" if later else "ready"
+            marker = Path(f"/run/user/{os.getuid()}/debian-move-{name}")
+            fd = os.open(marker, os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_WRONLY, 0o600)
+            try:
+                os.utime(fd)
+            finally:
+                os.close(fd)
+            self._notice = self.DEFERRED if later else self.STARTING
+            self._resume = True
+        except OSError:
+            self._notice = "Sign in again or use Retry downloads to start AppBridge."
+        self.actionChanged.emit()
+
+    @Property(bool, notify=actionChanged)
+    def released(self):
+        return self._resume
+
+    @Slot(str)
+    def retryOne(self, key):
+        if any(row["package"] == key and row["retry"] for row in self._state.get("apps", [])):
+            self.request("retry", key)
+
+    @Slot(str)
+    def request(self, operation, key=None):
         commands = {
-            "apps": ["/usr/bin/systemctl", "start", "--no-block", "debian-move-appbridge.service"],
-            "files": ["/usr/bin/systemctl", "start", "--no-block", "debian-move-share.service"],
+            "apps": ["/usr/bin/debian-move-appbridge", "--request", "retry"],
+            "retry": ["/usr/bin/debian-move-appbridge", "--request", "retry", "--key", key or ""],
+            "configure": ["/usr/bin/debian-move-appbridge", "--request", "configure"],
+            "preview": ["/usr/bin/debian-move-appbridge", "--request", "preview"],
+            "repair": ["/usr/bin/debian-move-appbridge", "--request", "repair",
+                       "--key", self._state.get("digest", "")],
+            "files": ["/usr/bin/systemctl", "start", "--no-block", "debian-move-reconnect.service"],
             "startup": ["/usr/bin/debian-move-startup", "--restore"],
         }
         if self._sample is not None or self.busy or operation not in commands:
+            return
+        if operation == "repair" and not self._state.get("digest"):
             return
         if operation == "startup" and self._state.get("startup") != "windows_first":
             return
@@ -205,9 +390,12 @@ class Dashboard(QObject):
     def _finished(self, code, _status):
         if not self._action:
             return
-        if code == 0:
+        if self._action in ("PowerOff", "Reboot"):
+            self._notice = ("Power request accepted." if code == 0 else
+                            "Debian declined the power request. Check for open apps or updates and export diagnostics.")
+        elif code == 0:
             self._notice = ("The startup menu is first. Restart to see it." if self._action == "startup"
-                            else "Request sent. This window updates automatically.")
+                            else self.REQUESTED)
         else:
             self._notice = "The request was cancelled or could not be completed."
         self._action = ""
@@ -233,12 +421,30 @@ def load_dashboard(app, model):
     return engine
 
 
+def request_reconnect():
+    """Only notify the root service. Never pass a path or a mount option."""
+    try:
+        if os.access(REPORT, os.R_OK):
+            marker = Path(f"/run/user/{os.getuid()}/debian-move-reconnect")
+            fd = os.open(marker, os.O_CREAT | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_WRONLY, 0o600)
+            os.close(fd)
+    except OSError:
+        pass
+
+
 def show(*, welcome=False):
     if os.geteuid() == 0:
         return 1
+    request_reconnect()
     marker = Path.home() / ".local/state/debian-move/dashboard-shown"
-    if welcome and (marker.exists() or not os.access(REPORT, os.R_OK)):
-        return 0
+    if welcome:
+        if not os.access(REPORT, os.R_OK):
+            return 0
+        try:
+            if marker.exists() and not read_record(REPORT).get("await_network"):
+                return 0
+        except (ValueError, OSError):
+            pass
     app = QGuiApplication([sys.argv[0]])
     app.setApplicationName("AppBridge")
     app.setDesktopFileName("debian-move-appbridge")

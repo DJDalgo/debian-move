@@ -1,0 +1,21 @@
+Debian Move Windows Compatibility
+Unofficial test build for x64 Windows 10 and Windows 11 with .NET Framework 4.8.
+Use it only with the matching Debian Move ISO and an independent backup.
+See the project setup walkthrough and hardware validation checklist before use.
+
+This package includes unmodified Rufus 4.16 x64 by Pete Batard / Akeo Consulting.
+Rufus is a separate program. You choose the USB device and confirm erasure in Rufus.
+The matching source and GPL license are included in rufus-4.16-source.zip
+and Rufus-LICENSE.txt. Keep those files with this package.
+https://rufus.ie/
+https://github.com/pbatard/rufus/releases/tag/v4.16
+https://github.com/pbatard/rufus/tree/bed2c33669048a432c7135441d8cbcae72fd315f
+
+The helper does not distribute Windows or bypass device encryption.
+The optional reminder stores a volume fingerprint protected for this user.
+It adds a visible per-user shortcut to the Startup folder for up to seven days.
+It opens only the check page. Windows asks before any privileged operation.
+You can also find the shortcut with Windows + R, then shell:startup.
+Choose Cancel reminder to remove it. You can reopen Verify Windows manually.
+After cancellation you may remove the local copy under
+%LOCALAPPDATA%\Debian Move\Compatibility once the helper is closed.

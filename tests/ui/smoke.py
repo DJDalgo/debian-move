@@ -1,9 +1,12 @@
 """Exercise the Qt screens against the compiled CLI without enumerating host disks."""
 
 import argparse
+import copy
+import json
 import os
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QT_QUICK_BACKEND", "software")
@@ -196,6 +199,138 @@ def exercise(app, cli, fixture=None, expect_success=True):
     app.processEvents()
 
 
+def exercise_resize(app, cli):
+    """Keep the live helper and installer mocked even if the host has them."""
+    discovery = Discovery(cli)
+    engine = load_window(app, discovery)
+    window = engine.rootObjects()[0]
+    setup = window.property("setup")
+    heading = window.findChild(QObject, "setupHeading")
+
+    def click(name):
+        button = window.findChild(QObject, name)
+        assert button.property("visible") and button.property("enabled"), name
+        button.forceActiveFocus()
+        QTest.keyClick(window, Qt.Key.Key_Space)
+
+    click("primaryButton")
+    wait_for(lambda: discovery.state == "complete", "Fixture did not load")
+    click("planSetupButton")
+    wait_for(lambda: setup.state == "complete", "No fixture plan")
+    free_gap = copy.deepcopy(setup.proposal)
+    baseline = copy.deepcopy(free_gap)
+    plan = baseline["plan"]
+    system = next(p for p in plan["preserve"]["partitions"] if p["uuid"] == plan["windows"]["system_uuid"])
+    system["sectors"] += plan["debian_root_sectors"]
+
+    def resize_fixture(proposal, capacity):
+        proposal["capacity_gib"] = capacity
+        sectors = capacity * 1024**3 // proposal["preserve"]["sector_bytes"]
+        proposal["debian_root_sectors"] = sectors
+        proposal["debian_root_start_lba"] = system["start_lba"] + system["sectors"] - sectors
+        proposal["windows_shrink"] = {"original_sectors": system["sectors"], "partition_uuid": system["uuid"],
+                                      "new_sectors": system["sectors"] - sectors}
+
+    resize_fixture(plan, plan["capacity_gib"])
+    assert setup._valid_plan(baseline)
+    setup._resize_options = True
+    setup._planning._report = baseline
+    setup.changed.emit()
+    simulation = setup._simulation
+
+    def propose(_cli, args, _payload):
+        assert args[0:2] == ["propose", "--size-gib"]
+        setup._planning._report = copy.deepcopy(baseline)
+        resize_fixture(setup._planning._report["plan"], int(args[2]))
+        assert setup._valid_plan(setup.proposal)
+        setup._planning.changed.emit()
+
+    def simulate(_helper, args, payload):
+        assert args[-1] == "--check-size" and payload in (b"64", b"48")
+        simulation._state = "scanning"
+        simulation.changed.emit()
+
+    def finish(report):
+        assert simulation._validate(report)
+        simulation._state, simulation._report = "complete", report
+        simulation.changed.emit()
+        app.processEvents()
+
+    with patch.object(setup._planning, "start", side_effect=propose), \
+            patch.object(simulation, "start", side_effect=simulate) as checks, \
+            patch.object(setup._installer, "start") as launch:
+        click("primaryButton")
+        assert setup.checkingSize and setup.state == "scanning"
+        finish({"proposal": None, "problem": "[R05] Try less space.", "alternative_gib": 48})
+        assert heading.property("text") == "Give Debian its own space"
+        assert window.findChild(QObject, "resizeProblem").property("visible")
+        assert window.findChild(QObject, "debianCapacity").property("value") == 64
+        setup._installation_lab = True
+        setup.install(True, {}, False, True)
+        launch.assert_not_called()
+        click("useSmallerSize")
+        assert setup.checkingSize and checks.call_count == 2
+        assert setup.proposal["plan"]["capacity_gib"] == 48
+        assert not simulation._validate({"proposal": baseline, "problem": "", "alternative_gib": 0})
+        finish({"proposal": setup.proposal, "problem": "", "alternative_gib": 0})
+        assert heading.property("text") == "Choose your Windows folders"
+        setup.install(True, {}, False, False)
+        launch.assert_not_called()
+        setup.install(True, {}, False, True)
+        launch.assert_called_once()
+
+        # An interrupted install can have changed the disk already. Invalidate
+        # the old review and never offer its shrink a second time.
+        for state in ("complete", "error"):
+            setup._installer._state = state
+            setup.installationChanged.emit()
+            app.processEvents()
+            stopped = window.findChild(QObject, "setupStopped")
+            assert stopped.property("visible") and "already be smaller" in stopped.property("text")
+            assert heading.property("text") == "Setup did not finish"
+            assert window.findChild(QObject, "primaryButton").property("text") == "Scan again"
+            setup.install(True, {}, False, True)
+            launch.assert_called_once()
+
+        gap = free_gap["plan"]
+        saved = {"start": gap["debian_root_start_lba"], "count": gap["debian_root_sectors"],
+                 "capacity": gap["capacity_gib"], "token": "b" * 64, "stage": "prepared"}
+        setup._installer.reset()
+        setup._planning._report = {"plan": None, "blocker": "storage_evidence_incomplete"}
+        setup._assessment._report.update(recovery=saved, problems=["Windows marked this drive for checking."])
+        setup.changed.emit()
+        app.processEvents()
+        blocker = window.findChild(QObject, "setupBlocker")
+        assert blocker.property("visible") and "without shrinking" in blocker.property("text")
+        assert "Verify Windows" in window.findChild(QObject, "windowsCheckHelp").property("text")
+        assert not window.findChild(QObject, "setupResizeOptions").property("visible")
+        assert not setup._valid_plan(baseline)
+        assert setup._valid_plan(free_gap)
+        setup._assessment._report["problems"] = []
+        setup._planning._report = free_gap
+        setup._region._report = {"region": {"disk": gap["preserve"]["uuid"],
+            "start": saved["start"], "count": saved["count"], "kind": "empty",
+            "sector": gap["preserve"]["sector_bytes"], "fingerprint": ""}}
+        setup._region._state = "complete"
+        setup.changed.emit()
+        app.processEvents()
+        assert not window.findChild(QObject, "debianCapacity").property("enabled")
+        setup._resize_options = False
+        setup.changed.emit()
+        app.processEvents()
+        assert not window.findChild(QObject, "checkMoreSpace").property("visible")
+        setup.install(True, {}, False, False)
+        launch.assert_called_once()
+        setup.install(True, {}, False, False, False, True)
+        assert launch.call_count == 2
+        approval = json.loads(launch.call_args.args[-1])
+        assert approval["resume"] == saved["token"] and not approval["proposal"]["plan"].get("windows_shrink")
+    window.close()
+    app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    del engine
+    app.processEvents()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", required=True, type=Path)
@@ -207,6 +342,7 @@ def main():
     previous = qInstallMessageHandler(lambda _kind, _context, message: messages.append(message))
     try:
         exercise(app, args.cli.resolve())
+        exercise_resize(app, args.cli.resolve())
         exercise(app, args.cli.resolve(), ROOT / "tests" / "fixtures" / "missing.json", False)
     except Exception:
         print("\n".join(messages), file=sys.stderr)

@@ -7,9 +7,12 @@ import signal
 import stat
 import subprocess
 import tempfile
+import sys
+import time
 from contextlib import ExitStack
 from pathlib import Path
 
+from apps import diagnostics
 from installer.assessment.folders import DRIVE, allowed_folder, valid_name, valid_profile
 from installer.assessment.live import BASIC_DATA, ENVIRONMENT, GUID, command, command_json, mounted_volume
 from installer.assessment.sharing import publish_folders, share_folders
@@ -20,14 +23,15 @@ DESTINATION = Path("/run/debian-move-share")
 STATE = Path("/run/debian-move-state")
 NTFS_ID = re.compile(r"[0-9A-Fa-f]{16}")
 NTFS_CHECK = "/usr/lib/debian-move/debian-move-ntfs-check"
+VERIFY = CONFIG.with_name("verification.json")
 MAX_CONFIG = 128 * 1024
 STATUS_FILE = "Reconnect Windows files.txt"
 HEALTH_MESSAGES = {
-    2: "Debian could not verify the Windows filesystem.",
-    3: "Windows marked this filesystem as needing a check.",
-    4: "Windows may be hibernating. Resume Windows and save your work before shutting it down.",
-    5: "The Windows drive has unfinished changes or an unreadable journal.",
-    6: "Windows has cached filesystem changes. Use a full Windows shutdown to reconnect.",
+    2: "[F01] Debian could not verify the Windows filesystem. Check the drive for errors in Windows.",
+    3: "[F02] Windows marked this filesystem as needing a check. Finish Error checking in the drive’s Properties under Tools.",
+    4: "[F03] Windows may be hibernating. Resume Windows, save your work and use shutdown /s /t 0.",
+    5: "[F04] The Windows drive has unfinished changes or an unreadable journal. Check the drive for errors in Windows.",
+    6: "[F05] Windows has cached filesystem changes. Use shutdown /s /t 0. If the code returns, check the drive for errors in Windows.",
 }
 
 
@@ -113,20 +117,85 @@ def validate_volume_configuration(config):
 
 
 def verified_volume(config):
-    path = (Path("/dev/disk/by-partuuid") / config["partition_uuid"]).resolve(strict=True)
+    link = Path("/dev/disk/by-partuuid") / config["partition_uuid"]
+    try:
+        path = link.resolve(strict=True)
+    except FileNotFoundError as error:
+        raise EvidenceError("[F06] The approved Windows drive is unavailable. Reconnect it and try again.") from error
     if not stat.S_ISBLK(path.stat().st_mode):
         raise EvidenceError("The configured Windows drive is unavailable.")
     output = command(["/usr/sbin/blkid", "--probe", "-o", "export", str(path)],
                      stdout=subprocess.PIPE).stdout.decode("utf-8")
     values = dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
+    if values.get("TYPE", "").casefold() in ("bitlocker", "crypto_bitlocker"):
+        raise EvidenceError("[F09] Windows encryption is active. Verify the encryption status in Windows.")
     if (
         values.get("TYPE") != "ntfs"
         or values.get("UUID", "").casefold() != config["filesystem_uuid"].casefold()
         or values.get("PART_ENTRY_UUID", "").casefold() != config["partition_uuid"]
         or values.get("PART_ENTRY_TYPE", "").casefold() != BASIC_DATA
     ):
-        raise EvidenceError("The Windows drive no longer matches the saved configuration.")
+        raise EvidenceError("[F07] The Windows drive no longer matches the saved configuration.")
+    # The by-partuuid symlink alone cannot distinguish two identical clones.
+    listing = command_json(["/usr/bin/lsblk", "--json", "--list", "--paths", "-o", "NAME,TYPE,PARTUUID"])
+    matches = [item["name"] for item in listing["blockdevices"]
+               if item.get("type") == "part" and (item.get("partuuid") or "").lower() == config["partition_uuid"]]
+    if matches != [str(path)]:
+        raise EvidenceError("[F11] More than one drive matches, or the drive changed. Disconnect copies and check again.")
     return path
+
+
+def record_check(message):
+    match = re.match(r"^\[(F[0-9]{2})\]", message)
+    code = match[1] if match and match[1] in diagnostics.OUTCOMES else "blocked"
+    diagnostics.record("windows_check", code, directory=diagnostics.INSTALLED, device="windows")
+
+
+def post_resize(identity):
+    marker = diagnostics.read(VERIFY, 4096)
+    return (marker.get("reason") == "post_resize" and valid_identity(marker)
+            and all(marker.get(k) == identity.get(k) for k in ("partition_uuid", "filesystem_uuid")))
+
+
+def read_policy(path):
+    # The SYSTEM hive is untrusted. Keep its parser away from root privileges.
+    with mounted_volume(path, "ntfs") as fd:
+        return command_json(["/usr/bin/python3", "-E", "-s", "-m", "installer.assessment.runtime",
+                             "--policy", str(fd)], cwd=Path(__file__).resolve().parents[2],
+                            user=65534, group=65534, extra_groups=[], pass_fds=(fd,), timeout=45)
+
+
+def verified_system(identity, *, writable=False):
+    path = verified_volume(identity)
+    try:
+        verify_share_access(path, writable=writable)
+    except EvidenceError as error:
+        if str(error).startswith("[F02]") and post_resize(identity):
+            raise EvidenceError("[F02] Windows still marks this volume for checking after the resize. "
+                                "Choose Windows in the startup menu, finish Error checking, then shut down fully. "
+                                "A full shutdown alone cannot repair the filesystem.") from error
+        raise
+    policy = read_policy(path)
+    if not isinstance(policy, dict) or policy.get("scheduled") is not False and policy.get("scheduled") is not None:
+        raise EvidenceError("[F14] Windows has a scheduled or custom disk check. Restart Windows and let its checks finish.")
+    if verified_volume(identity) != path:
+        raise EvidenceError("[F07] The Windows drive changed while checking it.")
+    verify_share_access(path, writable=writable)
+    if post_resize(identity):
+        VERIFY.unlink(missing_ok=True)
+    diagnostics.record("windows_check", "ok", directory=diagnostics.INSTALLED, device="windows")
+    return path
+
+
+def wait_for_system_volume(identity):
+    """Wait for the approved partition to appear on a cold boot."""
+    link = Path("/dev/disk/by-partuuid") / identity["partition_uuid"]
+    if not link.exists():
+        try:
+            command(["/usr/bin/udevadm", "wait", "--timeout=15", link], timeout=18,
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except EvidenceError as error:
+            raise EvidenceError("[F06] The approved Windows drive is unavailable. Reconnect it and try again.") from error
 
 
 def verify_share_access(path, *, writable=False):
@@ -134,7 +203,7 @@ def verify_share_access(path, *, writable=False):
     devices = info["blockdevices"]
     if (len(devices) != 1 or devices[0]["type"] != "part" or (writable and devices[0]["ro"] is not False)
             or any(devices[0]["mountpoints"]) or any((Path("/sys/class/block") / path.name / "holders").iterdir())):
-        raise EvidenceError("The Windows drive is already in use or is unavailable.")
+        raise EvidenceError("[F08] The Windows drive is already in use or unavailable. Close open Windows folders and try again.")
     try:
         health = subprocess.run([NTFS_CHECK, str(path)], env=ENVIRONMENT, timeout=90, check=False,
                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -161,11 +230,7 @@ def share_status(message):
         report.write(
             "Windows folders are temporarily disconnected.\n\n"
             f"{message}\n\n"
-            "Start Windows and let it finish any startup disk check. Save your work, "
-            "open Command Prompt and run:\n"
-            "    shutdown /s /t 0\n\n"
-            "Start Debian again. If this message returns, use Windows to check the affected drive "
-            "for errors. Debian reconnects the folders when the drive passes its safety checks.\n"
+            "Open AppBridge and choose Windows folders for details about each selected folder.\n"
         )
         os.fchmod(report.fileno(), 0o644)
     temporary = Path(report.name)
@@ -194,14 +259,14 @@ def folder_layout(config):
                       for parts in volume["folders"]]) for volume in config["volumes"]]
 
 
-def publish_state(config, account, folders, message=""):
+def publish_state(config, account, folders, message="", *, clean=False):
     info = STATE.lstat()
     if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
         raise EvidenceError("The sharing status directory is not protected.")
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=STATE,
                                      prefix=".folders-", delete=False) as report:
         json.dump({"access": config.get("access", "read_only"), "folders": folders,
-                   "message": message}, report)
+                   "message": message, "clean": clean, "checked": int(time.time())}, report)
         os.fchown(report.fileno(), 0, account.pw_gid)
         os.fchmod(report.fileno(), 0o640)
     Path(report.name).replace(STATE / "folders.json")
@@ -234,38 +299,65 @@ def waiting_folders(config, account):
     return folders
 
 
-def active_shares(stack, config, account, *, status=None):
+def active_shares(stack, config, account, *, status=None, sources=None):
     options = {"uid": account.pw_uid, "gid": account.pw_gid}
     if config["schema_version"] == 1:
-        device = verified_volume(config)
-        verify_share_access(device)
+        device = verified_system(config)
         source = stack.enter_context(mounted_volume(device, "ntfs", **options))
         return stack.enter_context(share_folders(source, config["profile"], config["folders"], DESTINATION))
     writable = config["access"] == "read_write"
-    system = verified_volume(config["system"])
-    verify_share_access(system, writable=writable)
+    if sources is None:
+        sources = {}
+    system_key = config["system"]["partition_uuid"]
+    # Reconnect only missing folders. Never tear down a working user's mounts.
+    if system_key in sources:
+        system = verified_volume(config["system"])
+        if system != sources[system_key][0]:
+            raise EvidenceError("[F07] A different system volume appeared. Restart to verify Windows again.")
+    else:
+        system = verified_system(config["system"], writable=writable)
     selections = []
 
     def blocked(name, message):
         status[name] = {"state": "blocked", "message": message}
 
     for volume, paths in folder_layout(config):
+        if status is not None:
+            paths = [(parts, name) for parts, name in paths if status[name]["state"] != "connected"]
+            if not paths:
+                continue
+            for _, name in paths:
+                status[name] = {"state": "checking"}
         try:
             path = verified_volume(volume)
-            if volume["partition_uuid"] == config["system"]["partition_uuid"]:
-                if path != system:
-                    raise EvidenceError("The selected Windows drive changed.")
+            key = volume["partition_uuid"]
+            if key in sources:
+                previous, source, devno = sources[key]
+                if path != previous or path.stat().st_rdev != devno or not stat.S_ISDIR(os.fstat(source).st_mode):
+                    raise EvidenceError("[F07] The mounted drive changed. Restart to recheck the selected drive.")
             else:
-                verify_share_access(path, writable=writable)
-            source = stack.enter_context(mounted_volume(path, "ntfs", writable=writable, **options))
+                if key == system_key:
+                    if path != system:
+                        raise EvidenceError("[F07] The selected Windows drive changed.")
+                else:
+                    verify_share_access(path, writable=writable)
+                try:
+                    source = stack.enter_context(mounted_volume(path, "ntfs", writable=writable, **options))
+                except (EvidenceError, OSError) as error:
+                    raise EvidenceError("[F10] Windows passed its checks but the mount failed. "
+                                        "Close other disk tools, then reconnect.") from error
+                sources[key] = (path, source, path.stat().st_rdev)
         except (EvidenceError, OSError) as error:
             if status is None:
                 raise
+            message = str(error) if isinstance(error, EvidenceError) else "[F06] This Windows drive is unavailable."
+            record_check(message)
             for _, name in paths:
-                blocked(name, str(error) if isinstance(error, EvidenceError)
-                        else "This Windows drive is unavailable.")
+                blocked(name, message)
             continue
         selections.extend((source, parts, name) for parts, name in paths)
+    if not selections:
+        return
     stack.enter_context(publish_folders(selections, DESTINATION, writable=writable, uid=account.pw_uid,
                                         unavailable=blocked if status is not None else None,
                                         prepared=status is not None))
@@ -285,7 +377,7 @@ def run():
         raise EvidenceError("Start the Windows folder service as a system service.")
     import pwd
 
-    signals = {signal.SIGINT, signal.SIGTERM}
+    signals = {signal.SIGINT, signal.SIGTERM, signal.SIGUSR1}
     signal.pthread_sigmask(signal.SIG_BLOCK, signals)
     config = load_configuration(CONFIG)
     account = pwd.getpwuid(config["uid"])
@@ -298,35 +390,62 @@ def run():
         notify_ready()
     # Finish a deferred copy before opening any read-write mount. Always release
     # its private read-only mount and repeat identity and health checks below.
-    if Path("/etc/debian-move/import.json").is_file():
-        from apps.deferred import import_if_ready
-        import_if_ready()
+    sources = {}
     with ExitStack() as stack:
         try:
-            active_shares(stack, config, account, status=status)
+            wait_for_system_volume(config.get("system", config))
+            if Path("/etc/debian-move/import.json").is_file():
+                from apps.deferred import import_if_ready, shutdown_pending
+                import_if_ready()
+                if shutdown_pending():
+                    return 0
+            active_shares(stack, config, account, status=status, sources=sources)
         except (EvidenceError, OSError, KeyError, ValueError, TypeError) as error:
             if status is not None:
                 reason = str(error) if isinstance(error, EvidenceError) else "The Windows drive is unavailable."
+                record_check(reason)
                 publish_state(config, account, {name: {"state": "blocked", "message": reason}
                                                 for name in status}, reason)
             raise
         if status is None:
             notify_ready()
         else:
-            publish_state(config, account, status)
+            publish_state(config, account, status, clean=True)
             if not any(item["state"] == "connected" for item in status.values()):
                 raise EvidenceError("None of the selected folders could be connected. See AppBridge for details.")
             if any(item["state"] == "blocked" for item in status.values()):
                 print("Some Windows folders are unavailable. See AppBridge for details.", flush=True)
         mode = "read and write" if config.get("access") == "read_write" else "read-only"
         print(f"The selected Windows folders are available in {mode} mode.", flush=True)
-        signal.sigwait(signals)
+        diagnostics.record("reconnect", "mounted", directory=diagnostics.INSTALLED, device="windows")
+        while signal.sigwait(signals) == signal.SIGUSR1:
+            if status is None or all(row["state"] == "connected" for row in status.values()):
+                continue
+            with ExitStack() as retry:
+                snapshot = {**status}
+                attached = dict(sources)
+                try:
+                    active_shares(retry, config, account, status=snapshot, sources=attached)
+                except (EvidenceError, OSError, TypeError, KeyError, ValueError) as error:
+                    record_check(str(error))
+                    continue
+                stack.enter_context(retry.pop_all())
+                sources, status = attached, snapshot
+                publish_state(config, account, status, clean=True)
         if status is not None:
             publish_state(config, account, {name: {"state": "disconnected"} for name in status})
+    diagnostics.record("reconnect", "unmounted", directory=diagnostics.INSTALLED, device="windows")
     return 0
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--policy":
+        from installer.assessment.windows import boot_policy
+        descriptor = int(sys.argv[2])
+        if os.geteuid() == 0 or not os.fstatvfs(descriptor).f_flag & os.ST_RDONLY:
+            raise SystemExit(2)
+        print(json.dumps(boot_policy(descriptor)))
+        raise SystemExit(0)
     try:
         raise SystemExit(run())
     except (EvidenceError, OSError, KeyError, ValueError, TypeError) as error:
@@ -336,4 +455,6 @@ if __name__ == "__main__":
             share_status(message)
         except (EvidenceError, OSError):
             pass
-        raise SystemExit(1)
+        # A safety refusal is an expected disconnected state. The reconnect
+        # trigger can start this service again after a Windows repair.
+        raise SystemExit(3 if re.match(r"^\[F[0-9]{2}\]", message) else 1)

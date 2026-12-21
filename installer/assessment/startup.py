@@ -138,6 +138,25 @@ def inspect_menu():
     return status, order, planned
 
 
+def select_windows_once(esp_uuid, original):
+    """Select only the pinned active Windows loader. Never rewrite another BootNext."""
+    order, valid = records(esp_uuid)
+    if identify(order, valid, original)[0] != "ready" or pin_windows(esp_uuid) != original:
+        raise EvidenceError("The boot entries changed. Choose Windows in the startup menu.")
+    number = int.from_bytes(original[8:10], "little")
+    try:
+        variable("BootNext")
+    except FileNotFoundError:
+        pass
+    else:
+        raise EvidenceError("Another one-time boot is already scheduled. Use the firmware menu.")
+    if records(esp_uuid) != (order, valid):
+        raise EvidenceError("The boot entries changed. Use the firmware menu.")
+    run("/usr/bin/efibootmgr", "-n", f"{number:04X}")
+    if variable("BootNext") != struct.pack("<H", number) or records(esp_uuid) != (order, valid):
+        raise EvidenceError("The firmware could not confirm the one-time Windows boot. Use the startup menu.")
+
+
 def restore_menu():
     before = inspect_menu()
     if before[0] != "windows_first" or inspect_menu() != before:

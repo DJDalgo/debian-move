@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 
 from installer.assessment.folders import allowed_folder
 from installer.assessment.live import verified_drives
+from installer.assessment.ntfs import parse_resize_info
 from installer.assessment.windows import EvidenceError, profile_location
 from installer.assessment.runtime import validate_configuration
 from installer.calamares.handoff import mount_handoff
@@ -15,7 +16,7 @@ from installer.calamares.lab.queue import (
     windows_optional_data,
     WINDOWS_LOADER, firmware_has, folder_requests, selected_folders, sharing_record, windows_menu_entry,
 )
-from installer.calamares.lab.resize import NTFSRESIZE, parse_resize_info, resize_windows
+from installer.calamares.lab.resize import resize_windows
 
 
 class SetupTest(unittest.TestCase):
@@ -114,7 +115,7 @@ class SetupTest(unittest.TestCase):
                     mount_handoff(self.plan, self.assessment)
                 partition[field] = original
 
-    def test_resize_stops_when_the_exact_ntfs_simulation_fails(self):
+    def resize_fixture(self):
         plan = self.plan["plan"]
         disk = plan["preserve"]
         windows = disk["partitions"][2]
@@ -124,20 +125,56 @@ class SetupTest(unittest.TestCase):
                                     "original_sectors": windows["sectors"], "new_sectors": size})
         device = PurePosixPath("/dev/nvme0n1p3")
         target = SimpleNamespace(path=device.parent / "nvme0n1", check_partition=Mock())
+        target.identify = Mock(return_value=target)
         geometry = {"partitions": [{"uuid": windows["uuid"], "node": str(device)}]}
         blocks = str(windows["sectors"] * disk["sector_bytes"]).encode("ascii")
+        return plan, target, device, geometry, blocks
+
+    def test_resize_stops_when_the_exact_ntfs_simulation_fails(self):
+        plan, target, device, geometry, blocks = self.resize_fixture()
+        sector_bytes = plan["preserve"]["sector_bytes"]
+        size = plan["windows_shrink"]["new_sectors"]
         with (
             patch("installer.calamares.lab.resize.verified_geometry", return_value=geometry),
+            patch("installer.calamares.lab.resize.geometry", return_value=geometry),
             patch("installer.calamares.lab.resize.verified_volume", return_value=device),
-            patch("installer.calamares.lab.resize.run",
-                  side_effect=[blocks, b"", EvidenceError("NTFS simulation failed")]) as run,
+            patch("installer.calamares.lab.resize.verify_ntfs") as health,
+            patch("installer.calamares.lab.resize.run", side_effect=[blocks, b"", b"", blocks]) as run,
+            patch("installer.calamares.lab.resize.simulate_resize",
+                  side_effect=EvidenceError("NTFS simulation failed")) as check,
             self.assertRaisesRegex(EvidenceError, "NTFS simulation failed"),
         ):
             resize_windows(plan, target, device)
-        self.assertEqual(run.call_count, 3)
+        self.assertEqual(run.call_count, 4)
         self.assertIn("--no-act", run.call_args_list[1].args[0])
-        self.assertEqual(run.call_args.args[0][0], NTFSRESIZE)
-        self.assertIn("--no-action", run.call_args.args[0])
+        self.assertEqual(run.call_args_list[2].args[0], ["/usr/bin/udevadm", "settle", "--timeout=30"])
+        self.assertEqual(run.call_args_list[3].args[0], ["/usr/sbin/blockdev", "--getsize64", device])
+        health.assert_called_once_with(device)
+        check.assert_called_once_with(device, int(blocks), size * sector_bytes, sector_bytes)
+
+    def test_resize_requires_the_same_volume_after_partition_events_and_after_simulation(self):
+        for failure in ("timeout", "missing", "replacement", "size", "after simulation"):
+            plan, target, device, geometry, blocks = self.resize_fixture()
+            settle = EvidenceError("timeout") if failure == "timeout" else b""
+            second = {"missing": FileNotFoundError(), "replacement": device.with_name("nvme0n1p4")}.get(failure, device)
+            final = second if failure != "after simulation" else FileNotFoundError()
+            size = blocks if failure != "size" else b"1024"
+            with (
+                self.subTest(failure=failure),
+                patch("installer.calamares.lab.resize.verified_geometry", return_value=geometry),
+                patch("installer.calamares.lab.resize.geometry", return_value=geometry),
+                patch("installer.calamares.lab.resize.verified_volume", side_effect=[device, second, final]),
+                patch("installer.calamares.lab.resize.run", side_effect=[blocks, b"", settle, size]) as run,
+                patch("installer.calamares.lab.resize.verify_ntfs"),
+                patch("installer.calamares.lab.resize.simulate_resize", return_value=1) as check,
+                patch("installer.calamares.lab.resize.LAB") as lab,
+            ):
+                with self.assertRaisesRegex(EvidenceError, "R11"):
+                    resize_windows(plan, target, device)
+                self.assertEqual(check.call_count, int(failure == "after simulation"))
+                self.assertIn("--no-act", run.call_args_list[1].args[0])
+                self.assertEqual(run.call_args_list[2].args[0][1], "settle")
+                lab.__truediv__.assert_not_called()
 
     def test_handoff_rejects_mounted_or_untrusted_partition_identifiers(self):
         for replacement in ({"in_use": True}, {"filesystem_uuid": "literal\ninvalid"}):

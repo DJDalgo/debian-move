@@ -5,6 +5,7 @@ import re
 import stat
 import struct
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import PureWindowsPath
 from uuid import UUID
 
@@ -12,6 +13,9 @@ from apps.debian_move_apps import (
     AppError, USER_KEYS, WINDOWS_KEYS, clean_text, find_node, inventory_rows,
     open_hive_descriptor, read_apps, store_registrations, value_as,
 )
+
+# Set only in the unprivileged data reader, never on a diagnostic scan.
+IMPORT_NTFS = ContextVar("import_ntfs", default=False)
 
 VERSION_KEY = ("Microsoft", "Windows NT", "CurrentVersion")
 SOFTWARE = ("Windows", "System32", "config", "SOFTWARE")
@@ -52,6 +56,9 @@ def open_relative(root, components, directory=False):
                 raise ValueError("Nested storage is outside the inspected volume")
             if not want_directory and not stat.S_ISREG(metadata.st_mode):
                 raise ValueError("Expected a regular file")
+            if IMPORT_NTFS.get():
+                from installer.assessment.folders import check_ntfs_entry
+                check_ntfs_entry(current)
         yield current
     finally:
         os.close(current)
@@ -126,6 +133,94 @@ def profile_location(raw, drive):
     return parts
 
 
+KNOWN = {"desktop": "Desktop", "personal": "Documents", "my music": "Music",
+         "my pictures": "Pictures", "my video": "Videos",
+         "{374de290-123f-4565-9164-39c4925e467b}": "Downloads"}
+USER_SHELL = ("Software", "Microsoft", "Windows", "CurrentVersion", "Explorer", "User Shell Folders")
+
+
+def known_location(raw, profile, drive, environment):
+    """Expand only the selected account's known shell variables. Never expand host variables."""
+    from installer.assessment.folders import allowed_folder
+    if not isinstance(raw, str) or not raw or len(raw) > 1024:
+        return None
+    variables = {"userprofile": drive + "\\" + "\\".join(profile), "systemdrive": drive,
+                 **{name: value for name, value in environment.items()
+                    if name in ("onedrive", "onedriveconsumer", "onedrivecommercial") and isinstance(value, str)}}
+    for _ in range(2):
+        raw = re.sub(r"%([a-z]+)%", lambda match: variables.get(match[1].lower(), match[0]), raw, flags=re.I)
+    path = PureWindowsPath(raw)
+    if ("%" in raw or not path.is_absolute() or not re.fullmatch(r"[a-zA-Z]:", path.drive)
+            or not allowed_folder(list(path.parts[1:]), list(profile) if path.drive.upper() == drive else None)):
+        return None
+    return {"drive": path.drive.upper(), "path": list(path.parts[1:])}
+
+
+def known_folders(root, parts, drive):
+    from installer.assessment.folders import checked_folder
+    drive = drive.upper()
+    locations, missing, cloud = {}, [], []
+    raw, environment = {}, {}
+    try:
+        with regular_file(root, (*parts, "NTUSER.DAT")) as opened:
+            hive = open_hive_descriptor(opened)
+            node = find_node(hive, USER_SHELL)
+            if node:
+                raw = {KNOWN[k]: v for k, v in strings(hive, node, set(KNOWN)).items()}
+            node = find_node(hive, ("Environment",))
+            if node:
+                environment = strings(hive, node, {"onedrive", "onedriveconsumer", "onedrivecommercial"})
+    except (AppError, OSError, RuntimeError, TypeError, UnicodeError, ValueError):
+        pass
+    for name in FOLDERS:
+        path = known_location(raw.get(name, "%USERPROFILE%\\" + name), parts, drive, environment)
+        if not path:
+            missing.append(name)
+            continue
+        if any(part.lower().startswith("onedrive") for part in path["path"]):
+            cloud.append(name)
+        if path["drive"] == drive:
+            try:
+                with checked_folder(root, path["path"], check_attributes=True):
+                    pass
+            except (EvidenceError, OSError, ValueError):
+                if name in raw:
+                    missing.append(name)
+                continue
+        locations[name] = path
+    return locations, missing, cloud
+
+
+def boot_policy(root):
+    """SYSTEM is untrusted. Report booleans only and never run registry commands."""
+    result = {"fast_startup": None, "scheduled": None}
+    try:
+        with regular_file(root, SYSTEM) as opened:
+            hive = open_hive_descriptor(opened)
+            def value(path, key, kind, reader):
+                node = find_node(hive, path)
+                return value_as(hive, hive.node_get_value(node, key), (kind,), reader) if node else None
+
+            active = value(("Select",), "Current", 4, hive.value_dword)
+            if type(active) is not int or not 1 <= active <= 999:
+                return result
+            base = (f"ControlSet{active:03}", "Control", "Session Manager")
+            fast = value((*base, "Power"), "HiberbootEnabled", 4, hive.value_dword)
+            hibernate = value((*base[:2], "Power"), "HibernateEnabled", 4, hive.value_dword)
+            if hibernate == 0:
+                result["fast_startup"] = False
+            elif fast in (0, 1):
+                result["fast_startup"] = bool(fast)
+            boot = value(base, "BootExecute", 7, hive.value_multiple_strings)
+            if isinstance(boot, (list, tuple)) and all(isinstance(item, str) for item in boot):
+                checks = [" ".join(cmd.lower().split()) for cmd in boot if "autochk" in cmd.lower()]
+                if checks:
+                    result["scheduled"] = checks != ["autocheck autochk *"]
+    except (AppError, OSError, RuntimeError, TypeError, UnicodeError, ValueError):
+        pass
+    return result
+
+
 def profiles(hive, root, drive):
     parent = find_node(hive, (*VERSION_KEY, "ProfileList"))
     if not parent:
@@ -138,8 +233,9 @@ def profiles(hive, root, drive):
         parts = profile_location(raw, drive)
         if not parts or not is_directory(root, parts):
             continue
-        folders = [folder for folder in FOLDERS if is_directory(root, (*parts, folder))]
-        found[parts] = {"name": parts[-1], "path": list(parts), "folders": folders}
+        locations, missing, cloud = known_folders(root, parts, drive)
+        found[parts] = {"name": parts[-1], "path": list(parts), "folders": list(locations),
+                        "locations": locations, "unavailable": missing, "cloud": cloud}
     return sorted(found.values(), key=lambda profile: profile["name"].casefold())
 
 
@@ -210,6 +306,7 @@ def inspect_windows(root):
                 "release": "windows11" if int(build) >= 22000 else "windows10",
                 "drive_letter": system_root.drive.upper(),
                 "mounted_letters": mounted_letters(root),
+                "policy": boot_policy(root),
                 "profiles": accounts,
                 "apps": installed_apps(hive, root, accounts),
             }

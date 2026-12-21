@@ -44,8 +44,11 @@ install -D -m 0755 "$repo/installer/ui/main.py" "$includes/usr/lib/debian-move/d
 install -m 0644 "$repo"/installer/ui/*.qml "$includes/usr/lib/debian-move/"
 install -D -m 0644 "$repo/installer/assessment/windows.py" \
     "$includes/usr/lib/debian-move/installer/assessment/windows.py"
+install -m 0644 "$repo"/installer/assessment/{history,preflight,region,results}.py "$includes/usr/lib/debian-move/installer/assessment/"
 install -D -m 0644 "$repo/installer/assessment/live.py" \
     "$includes/usr/lib/debian-move/installer/assessment/live.py"
+install -D -m 0644 "$repo/installer/assessment/ntfs.py" \
+    "$includes/usr/lib/debian-move/installer/assessment/ntfs.py"
 install -D -m 0644 "$repo/installer/assessment/folders.py" \
     "$includes/usr/lib/debian-move/installer/assessment/folders.py"
 install -D -m 0644 "$repo/apps/debian_move_apps.py" \
@@ -53,7 +56,7 @@ install -D -m 0644 "$repo/apps/debian_move_apps.py" \
 install -D -m 0644 "$repo/apps/appbridge-catalog.json" \
     "$includes/usr/lib/debian-move/apps/appbridge-catalog.json"
 install -D -m 0644 "$repo/apps/appbridge.py" "$includes/usr/lib/debian-move/apps/appbridge.py"
-install -D -m 0644 "$repo/apps/data.py" "$includes/usr/lib/debian-move/apps/data.py"
+install -m 0644 "$repo"/apps/{data,diagnostics,maintenance,imports}.py "$includes/usr/lib/debian-move/apps/"
 install -D -m 0644 "$repo/apps/appbridge-library.tsv" "$includes/usr/lib/debian-move/apps/appbridge-library.tsv"
 install -D -m 0644 "$repo/apps/appbridge-links.tsv" "$includes/usr/lib/debian-move/apps/appbridge-links.tsv"
 chmod +x "$includes/usr/lib/debian-move/debian-move-assessment"

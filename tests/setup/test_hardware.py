@@ -12,10 +12,61 @@ from unittest.mock import Mock, patch
 from installer.assessment import runtime
 from installer.assessment.windows import EvidenceError
 from installer.calamares.lab.target import InstallDisk
-from installer.calamares.lab import queue
+from installer.calamares.lab import gpt, queue
 
 
 class HardwareTargetTest(unittest.TestCase):
+    def test_installed_and_live_graphics_use_the_same_uefi_modes(self):
+        display = Path(__file__).resolve().parents[2] / "iso/scripts/grub-display.cfg"
+        live = display.read_text(encoding="utf-8")
+        defaults = dict(line.split("=", 1) for line in queue.GRUB_DEFAULTS.splitlines())
+        self.assertIn("loadfont /boot/grub/unicode.pf2", live)
+        self.assertEqual(defaults["GRUB_VIDEO_BACKEND"], "efi_gop")
+        self.assertIn("insmod efi_gop", live.split("else", 1)[0])
+        self.assertIn("set gfxmode=" + defaults["GRUB_GFXMODE"], live.splitlines())
+        self.assertNotIn("nomodeset", queue.GRUB_DEFAULTS)
+
+    def test_tagged_guest_cannot_install_without_verified_live_media(self):
+        with (
+            patch.object(queue.os, "geteuid", create=True, return_value=0),
+            patch.object(queue, "HARDWARE_MEDIA", SimpleNamespace(exists=lambda: False)),
+            patch.object(Path, "read_text", return_value="QEMU\n"),
+            patch.object(queue, "run", side_effect=[b"MOVELABGENUINE", b"120259084288", b"/dev/vda1"]),
+            patch.object(queue, "verify_state_directory"),
+            patch.object(queue, "verify_live_media", side_effect=EvidenceError("Missing live media")),
+            self.assertRaisesRegex(EvidenceError, "Missing live media"),
+        ):
+            queue.installer_mode()
+
+    def test_partition_overlap_and_replay_stop_before_writes(self):
+        # All geometry and commands are synthetic, including the result of a prior install.
+        original = {"uuid": "windows", "type": "ntfs", "start": 2048, "size": 4096}
+        table = {"id": "disk", "label": "gpt", "unit": "sectors", "sectorsize": 512,
+                 "firstlba": 34, "lastlba": 16383, "partitions": [original]}
+        preserve = {"uuid": "disk", "sector_bytes": 512, "first_usable_lba": 34,
+                    "last_usable_lba": 16383, "partitions": [
+                        {"uuid": "windows", "type_uuid": "ntfs", "start_lba": 2048, "sectors": 4096}
+                    ]}
+        plan = {"preserve": preserve, "debian_root_filesystem": "ext4",
+                "debian_root_start_lba": 6144, "debian_root_sectors": 8192}
+        after = dict(table, partitions=[original, {"uuid": "debian", "type": gpt.LINUX_TYPE,
+                                                 "start": 6144, "size": 8192}])
+        target = SimpleNamespace(path="fixture")
+        for scenario, current, expected in (
+            (dict(plan, debian_root_start_lba=6143), table, "overlap"),
+            (plan, after, "GPT records changed"),
+        ):
+            with (
+                self.subTest(expected=expected),
+                patch.object(gpt, "geometry", return_value=current),
+                patch.object(gpt, "check_empty_extent") as probe,
+                patch.object(gpt, "run") as run,
+                self.assertRaisesRegex(EvidenceError, expected),
+            ):
+                gpt.allocate_debian(scenario, target=target)
+            probe.assert_not_called()
+            run.assert_not_called()
+
     @unittest.skipUnless(sys.platform == "linux", "Requires Linux home-folder links")
     def test_map_home_preserves_existing_data_and_uses_the_shared_name(self):
         config = {
@@ -82,7 +133,9 @@ class HardwareTargetTest(unittest.TestCase):
     def test_failed_ntfs_check_blocks_read_only_and_writable_sharing(self):
         disk = Path("/dev/sda3")
         account = SimpleNamespace(pw_uid=1000, pw_gid=1000)
-        config = {"schema_version": 2, "system": {}, "volumes": []}
+        identity = {"partition_uuid": "00000000-0000-4000-8000-000000000003",
+                    "filesystem_uuid": "FACA0000FACA0001"}
+        config = {"schema_version": 2, "system": identity, "volumes": []}
         for mode in ("read_write", "read_only"):
             with (
                 self.subTest(mode=mode),
