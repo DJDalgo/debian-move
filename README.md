@@ -1,71 +1,51 @@
 <p align="center">
-  <img src="docs/assets/debian-move.svg" width="92" height="92" alt="">
+  <img src="docs/assets/debian-move.svg" width="104" height="104" alt="">
 </p>
 <h1 align="center">Debian Move</h1>
-<p align="center"><strong>Install Debian alongside Windows. Keep your folders where they are.</strong></p>
+<p align="center"><strong>Try Debian on your Windows PC. Keep both systems and open the files you already have.</strong></p>
 <p align="center">
-  <a href="https://github.com/DJDalgo/debian-move/actions/workflows/verify.yml"><img src="https://github.com/DJDalgo/debian-move/actions/workflows/verify.yml/badge.svg" alt="Debian 13 checks"></a>
-  <a href="docs/supported-platforms.md"><img src="https://img.shields.io/badge/Debian_13-amd64_%C2%B7_UEFI-bd1748" alt="Debian 13 for amd64 UEFI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-36456e" alt="GPL-3.0-or-later"></a>
-</p>
-<p align="center">
-  <a href="https://github.com/DJDalgo/debian-move/releases">Releases</a> ·
-  <a href="docs/wiki/Download-and-boot.md">Make a USB</a> ·
-  <a href="docs/wiki/Setup-walkthrough.md">Setup guide</a> ·
-  <a href="docs/appbridge.md">AppBridge</a> ·
-  <a href="docs/wiki/Troubleshooting.md">Troubleshooting</a>
+  <a href="docs/wiki/Download-and-boot.md">Make an installation USB</a> ·
+  <a href="docs/wiki/Home.md">Read the guide</a> ·
+  <a href="docs/wiki/Troubleshooting.md">Get help</a>
 </p>
 
-Debian Move is an independent setup assistant for people trying Linux on a Windows PC. It installs Debian 13 with GNOME, adds a startup menu and lets you open your existing Windows files from Debian. AppBridge finds installed Windows programs and offers Linux versions or clearly labelled alternatives.
+Debian Move is an independent installer for people moving from Windows to Linux. It sets up a Debian 13 desktop, lets you choose Windows or Debian at startup, and helps you bring over your folders, apps, and supported settings.
 
 > [!IMPORTANT]
-> **1.0 is a test build.** Back up your files to another drive and check that you can restore them. Use a spare PC or disposable virtual machine. Start with existing unallocated space. The resize path is experimental. Older **Setup Preview** images stop at **Review**. Check the release notes for the exact image you download.
+> **1.0 Test 10 is a hardware trial.** The current Companion and installer have passed a disposable Windows 11 NVMe test. The next step is a physical laptop test. The [Releases page](https://github.com/DJDalgo/debian-move/releases) may list older previews with different steps. Check the version before using a download.
 
-![The Debian Move setup assistant, booted from a virtual USB](docs/assets/setup.png)
+## Start here
 
-## Your first installation
-
-1. **Check your PC.** Start with an [eligible x86-64 UEFI computer](docs/supported-platforms.md), one unencrypted Windows installation and at least 32 GiB of usable space. Finish Windows updates and shut Windows down fully.
-2. **Boot the USB.** [Verify the ISO and write it to a USB drive](docs/wiki/Download-and-boot.md). Choose **Start Debian Move**. If the screen goes black or freezes, choose **Basic graphics**. On older menus, add `nomodeset` to the Linux boot line.
-3. **Choose what to share.** Keep both systems in the startup menu. Select your account, folders and access level. **Use these as my Debian folders** can open Windows Documents directly from Debian Documents when the Debian folder is empty.
-4. **Review the apps and disk plan.** Check the proposed sizes, replacements and data imports. Only continue when the drive and backup are correct. A successful installation schedules a restart.
-5. **Meet your desktop.** Remove the USB when the machine restarts. Choose Debian or Windows in GRUB. On Debian, open **AppBridge** to see downloads, imports, connected folders and startup status.
-
-| Windows folders | AppBridge after setup |
+| Where you are | What to do |
 | --- | --- |
-| [![Choose folders and editing access](docs/assets/folders.png)](docs/wiki/Setup-walkthrough.md) | [![AppBridge overview with example progress](docs/assets/appbridge.png)](docs/appbridge.md) |
+| **I’m starting from Windows** | Use [Windows Companion](docs/wiki/Download-and-boot.md) with a spare USB and a separate backup. It includes the Debian installer and Rufus, the tool that writes the USB. |
+| **I already installed Test 9** | Use the [offline AppBridge update](docs/wiki/Troubleshooting.md#update-an-existing-test-9-installation). It keeps your Debian installation, app choices, and folder mappings. |
+| **I want to see how it works** | Read the [setup walkthrough](docs/wiki/Setup-walkthrough.md) and check [supported computers](docs/supported-platforms.md). |
 
-**Shared folders use one copy of each file.** With editing enabled, changing or deleting a file in either system changes the original. A disconnected folder shows a status message. Keep a separate backup. App settings and game saves imported by AppBridge are one-time copies.
+![Windows Companion on its first screen, offering to check the PC before making a USB](docs/assets/windows-companion.png)
 
-## How AppBridge chooses apps
+### From Windows to the Debian desktop
 
-The offline library contains **5,285 Linux package choices**. Maintained rules target 522 distinct packages. Another 408 same-name suggestions need a manual check. You can search the whole library for a different replacement. These counts describe the catalog, not the number of tested migrations.
+1. **Check Windows.** Open Companion, choose **Check this PC**, and run **Scan Windows** when offered. Resolve any drive warnings. Keep a backup on a separate drive and check that you can open it.
+2. **Make a USB.** Choose **Make a USB → Use included installer**. In Rufus, confirm the spare USB and choose **DD Image mode** when asked. Rufus erases the selected USB.
+3. **Start setup.** Boot from the USB and choose your space, folders, and apps. Use existing free space if available. Resizing Windows requires a separate approval. Check the plan before installing.
+4. **Return to Windows if your drive was resized.** Let Windows finish any drive checks. In Companion, select **Verify Windows** and follow its scan and restart prompts. When it passes, save your work and confirm **Shut down fully**.
+5. **Start Debian and open AppBridge.** Connect to the internet, then choose **Start downloads**. You can check apps, Windows files, and copied settings independently.
 
-| Found on Windows | Offered on Debian | What comes across |
-| --- | --- | --- |
-| OBS Studio | OBS Studio | Scene layouts and video settings. Reconnect devices and streams. |
-| Visual Studio Code | Visual Studio Code from Flathub | Selected editor preferences |
-| Microsoft Office | LibreOffice, an alternative | Open existing documents in your shared folders. Check macros and layout. |
-| Steam | Steam installer | Optional default library and local saves through Move Gaming |
-| TIDAL | High Tide, a community client | Sign in again |
+If the USB or installed desktop freezes during startup, choose **Basic graphics**. The [startup help](docs/wiki/Troubleshooting.md#the-usb-wont-start-or-the-screen-freezes) includes the temporary `nomodeset` option for older menus.
 
-[See all supported data formats, limits and catalog sources](docs/appbridge.md). The installer matches locally. Downloads need a network connection. Your Windows inventory stays on your computer.
+## What comes with you
 
-## Test results and development
+- **Windows folders.** Open approved folders from Debian. If you enable editing, both systems work with the same original files. Edits and deletions apply on both sides.
+- **Your apps.** AppBridge offers Linux editions and labels alternatives, such as LibreOffice for Microsoft Office. Review the suggestions before setup installs anything.
+- **Supported settings and games.** AppBridge copies selected data once. Choices include some bookmarks and editor settings, plus the default Steam library and supported local saves. Existing Debian profiles stay in place. Some apps need a new sign-in.
 
-A disposable Windows 11 PC reached both desktops through GRUB. A file written from Debian opened in Windows, and Windows wrote a reply that opened in GNOME Text Editor. The test guest installed all 18 selected packages, including Steam and its 32-bit libraries. [Read the evidence and remaining limits](docs/progress.md).
+[See what AppBridge supports](docs/appbridge.md) · [Fix a setup or app problem](docs/wiki/Troubleshooting.md)
 
-Move Core uses Rust for discovery and planning. Rust also handles app matching and installation, file scans, copies and settings conversion. Qt Quick provides the interface. Python connects it to Debian’s registry reader, Calamares and system services.
+## Project status
 
-```sh
-cargo test --locked --workspace
-cargo run --locked -p move-cli -- scan --json --fixture tests/fixtures/unsupported.json
-```
+The Test 10 VM run completed a 100 GiB resize, reached both desktops, checked that files could be edited in both systems, installed all 18 selected apps, and completed 20 data collections. See the [test record](docs/test10-results.md) and the [1.0 release checklist](docs/release-1.0.md) for what still needs hardware evidence.
 
-[Development setup](docs/development.md) · [Build an image](iso/README.md) · [Release notes](RELEASE-NOTES.md) · [Report a problem](https://github.com/DJDalgo/debian-move/issues/new)
+[Report a problem](https://github.com/DJDalgo/debian-move/issues/new/choose) · [Contribute](CONTRIBUTING.md) · [Development setup](docs/development.md) · [Release notes](RELEASE-NOTES.md) · [Salsa mirror](https://salsa.debian.org/Sharkfin/debian-move)
 
-Please remove account names, personal paths, drive identifiers and credentials from reports.
-
----
-
-Debian Move is an unofficial working title. The Debian Project does not sponsor or endorse this project. Debian is a trademark of Software in the Public Interest, Inc. [Trademark policy](https://www.debian.org/trademark) · [GPL-3.0-or-later](LICENSE)
+Debian Move is independent of the Debian Project. Debian is a trademark of Software in the Public Interest, Inc. [Trademark policy](https://www.debian.org/trademark) · [GPL-3.0-or-later](LICENSE)

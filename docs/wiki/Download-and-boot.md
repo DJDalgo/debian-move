@@ -1,42 +1,44 @@
 # Download and boot
 
+## Before you start
+
+Use a spare [supported PC](../supported-platforms.md), an empty USB stick of at least **4 GB**, and a backup on a separate drive. Check that you can open the backup, then disconnect it before installing. The USB will be erased.
+
+**Have Test 9 installed already?** Follow the [AppBridge repair path](Troubleshooting.md#update-an-existing-test-9-installation) to keep that installation.
+
+## If you have the Windows Companion
+
+Test 10 is a local hardware trial. Use the complete folder supplied with the trial, including **Start here.html** and **SHA256SUMS**. The public [Releases page](https://github.com/DJDalgo/debian-move/releases) lists public downloads separately. Match any download to its own release notes. The Companion needs Windows 10 or 11 x64 and roughly 2.2 GB of free space to extract the installer.
+
+1. Copy the folder to the Windows laptop and verify the checksum using [Check the file](#check-the-file). Run **Debian Move Companion.exe** as your normal user. If a security control blocks the unsigned trial, stop and confirm the source.
+2. Select **Check this PC**. Use **Check as administrator** if prompted. Finish any Windows checks and resolve encryption warnings in Windows. Turning off Fast Startup in Companion also switches off hibernation. Select **Scan Windows** and wait for it to pass.
+3. Choose **Make a USB → Use included installer**. Companion verifies the image and offers **Open Rufus**. In Rufus, identify the spare USB by name and capacity, confirm the image, and choose **Start**. Select **DD Image mode** if asked and wait for **READY**. Decline any Windows prompt to format the finished USB.
+4. Close Rufus. If prompted, confirm that it finished. On **Before you boot**, optionally enable the sign-in reminder. Save your work, choose **Shut down fully**, then confirm.
+5. Turn the laptop on and open its one-time startup menu using the key shown by the manufacturer. Select the **UEFI** entry for the USB. Choose **Start Debian Move** and [follow the setup walkthrough](Setup-walkthrough.md). If the screen freezes, reboot from USB and choose **Basic graphics**. [More startup help](Troubleshooting.md#the-usb-wont-start-or-the-screen-freezes)
+
+**Save ISO copy** saves a separate copy of the installer for later. To make it bootable, write it with Rufus. [Rufus project](https://rufus.ie/en/)
+
 ## Choose the right image
 
-Check [GitHub Releases](https://github.com/DJDalgo/debian-move/releases) for an **ISO** and its matching **SHA256SUMS**. Only use assets listed for that release. A source ZIP cannot boot a computer.
-
-| Image type | What it does |
-| --- | --- |
-| Setup Preview or diagnostic | Lets you try the desktop and review a plan. The preview ends at **Review**. |
-| 1.0 test installer | Can install Debian alongside Windows and change partitions after your approval. Use a disposable VM or a backed-up spare PC. |
-
-The latest source on GitHub can be newer than the available downloads. If you received a test image directly, use the checksum that came with it and check the [testing notes](../../RELEASE-NOTES.md). Developers can [build an image](../../iso/README.md).
+If you received a standalone ISO, use the matching `SHA256SUMS` or `ISO-SHA256SUMS`. A **test installer** can change your disk after review. A **Setup Preview** lets you try Debian or review a plan. The preview stops at Review. Source ZIPs contain project files and cannot boot your PC.
 
 ## Check the file
 
-Save the ISO and its checksum together in a new folder. In Windows File Explorer, open the folder, right-click an empty area and select **Open in Terminal**. In PowerShell, run
+A checksum is a fingerprint for a file. Open the download folder in File Explorer, right-click an empty area, and choose **Open in Terminal**. For the Companion, run this in PowerShell.
 
 ```powershell
-Get-FileHash -Path .\*.iso -Algorithm SHA256
+Get-FileHash -LiteralPath '.\Debian Move Companion.exe' -Algorithm SHA256
 Get-Content -LiteralPath .\SHA256SUMS
 ```
 
-Compare all 64 characters for the same filename. Capitalization does not matter. On Linux, run `sha256sum -c SHA256SUMS` in the folder and look for `OK`. If the hashes differ, stop and get a fresh copy from the original source.
+Compare all 64 characters for the same filename. For a standalone ISO, replace the EXE filename with the exact ISO filename and use its matching checksum list. If the fingerprints differ, get a fresh copy from the original source.
 
-## Prepare a spare computer
+## Write and boot the USB from a standalone ISO
 
-- Read the [supported configurations](../supported-platforms.md). Use one unencrypted Windows 10 or 11 installation on an internal GPT disk, with UEFI, Secure Boot off and an existing Windows Boot Manager entry. If you are unsure, try a disposable virtual machine first.
-- Back up important files to a separate drive and check that you can restore them. Disconnect the backup before installing. Make cloud files available offline in Windows if you need them in Debian.
-- Prefer at least 32 GiB of **unallocated** space in a single area. Free space inside C: is different. The test installer can check for a possible shrink, which needs separate approval. You can also [prepare unallocated space in Windows](https://learn.microsoft.com/en-us/windows-server/storage/disk-management/shrink-a-basic-volume).
-- Finish Windows updates, save your work and use `shutdown /s /t 0` from Windows Command Prompt for a [full shutdown](https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/fast-startup-causes-system-hibernation-shutdown-fail). Fast Startup can leave the Windows filesystem in use even when the laptop appears off.
-
-## Write and boot the USB
-
-1. Use a spare USB drive of at least 4 GB. **Writing the image erases that USB drive.** Copy anything you want to keep elsewhere.
-2. In [Rufus](https://rufus.ie/), check the drive name and size under **Device**, select the ISO and click **Start**. Choose **DD Image mode** if offered. Wait for the write to finish, then safely eject the drive.
-3. Connect the USB to your test PC. Open its one-time startup menu and select the **UEFI** entry for the USB.
-4. Choose **Start Debian Move**. Use **Basic graphics** if the screen freezes or stays black. Older images may call the first entry **Live system**. See [startup troubleshooting](Troubleshooting.md) for the manual `nomodeset` option.
-5. Choose **Try Debian** for the live desktop or [follow the setup screens](Setup-walkthrough.md). Stop if the disk or proposed sizes look unfamiliar.
+1. Open [Rufus](https://rufus.ie/en/), verify the USB name and size, and select the checked ISO.
+2. Choose **Start**, then **DD Image mode** if offered. Wait for **READY**.
+3. Save your work and [fully shut down Windows](https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/fast-startup-causes-system-hibernation-shutdown-fail). Then turn the PC on, select the UEFI USB entry, and [follow the setup walkthrough](Setup-walkthrough.md).
 
 ## Try a virtual machine
 
-Use an x86-64 UEFI guest with a disposable virtual disk and no host drives attached. A blank virtual disk is enough to try the desktop. To exercise installation, use a throwaway copy of a supported Windows guest and attach the verified ISO as **read-only virtual USB storage**. [QEMU smoke test](../../iso/README.md)
+Use an x86-64 UEFI guest with a disposable virtual disk and no host drives attached. A blank virtual disk is enough to try the live desktop. An installation rehearsal needs its own Windows guest and backup. [Guest testing guide](../testing.md)

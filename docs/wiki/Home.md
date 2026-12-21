@@ -1,11 +1,17 @@
-# Debian Move guide
+# Start with Debian Move
 
-Start with a spare computer and a verified backup. The **1.0 test installer** can change partitions on a supported PC. Older **Setup Preview** downloads stop at **Review**.
+Debian Move helps you install Debian alongside Windows. Its startup menu lets you choose either system, and AppBridge helps you bring over the files and apps you use.
 
-1. [Check your computer](../supported-platforms.md) for Windows, firmware, drive and space requirements.
-2. [Download and boot](Download-and-boot.md) explains how to verify an image, make a USB and start the live desktop.
-3. [Follow the setup screens](Setup-walkthrough.md) to choose disk space, Windows folders, editing access and apps.
-4. [Check AppBridge](../appbridge.md) for app downloads, settings, game files and tasks that need your attention.
-5. [Troubleshoot startup or missing files](Troubleshooting.md) if something looks wrong.
+**1.0 Test 10 is awaiting a physical laptop test.** Use a spare compatible PC and a separate, verified backup. Older downloads have their own instructions.
 
-[Testing notes](../../RELEASE-NOTES.md) · [Results by build](../progress.md) · [Source repository](https://github.com/DJDalgo/debian-move)
+| I want to… | Start here |
+| --- | --- |
+| Check my Windows PC and make a USB | [Download and boot](Download-and-boot.md) |
+| Follow each installer screen | [Setup walkthrough](Setup-walkthrough.md) |
+| Understand shared files, apps, and Steam data | [Using AppBridge](Using-AppBridge.md) |
+| Repair my existing Test 9 installation | [Troubleshooting](Troubleshooting.md#update-an-existing-test-9-installation) |
+| Check what passed testing | [Test record](../test10-results.md) |
+
+Here are three terms you’ll see in setup. **Dual boot** means keeping both operating systems. **UEFI** is the startup system your PC uses to find Windows or a USB. **Unallocated space** is part of a drive that currently belongs to no partition.
+
+[Supported computers](../supported-platforms.md) · [Release notes](../../RELEASE-NOTES.md)
